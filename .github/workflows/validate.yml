@@ -30,6 +30,15 @@ jobs:
           bash -n scripts/session-init.sh
           bash -n scripts/apply-icon-theme.sh
 
+      - name: Check managed Niri keybindings
+        run: |
+          grep -Fq 'Mod+F { maximize-column; }' config/niri/keybinds.kdl
+          grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' config/niri/keybinds.kdl
+          if grep -Fq 'Mod+F hotkey-overlay-title="Open file manager: Thunar"' config/niri/keybinds.kdl; then
+            echo "Thunar must not occupy the default Super+F binding"
+            exit 1
+          fi
+
       - name: Check Python syntax
         run: |
           python3 -m py_compile patches/suzuha-wallbash.py
