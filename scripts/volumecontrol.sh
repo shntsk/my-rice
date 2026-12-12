@@ -30,4 +30,4 @@ case "$action" in
     *) usage ;;
 esac
 
-exec swayosd-client "--$device-volume" "$change" --max-volume 100
+exec swayosd-client "--${device}-volume" "$change" --max-volume 100
