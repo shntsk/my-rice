@@ -1,6 +1,5 @@
 [Unit]
 Description=My Rice wallpaper palette synchronization
-After=default.target
 
 [Service]
 Type=simple
