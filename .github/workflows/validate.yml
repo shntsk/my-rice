@@ -21,6 +21,7 @@ jobs:
           bash -n install.sh
           bash -n scripts/wallbash-colors.sh
           bash -n scripts/wallbash-sync.sh
+          bash -n scripts/wallbash-kde-sync.sh
           bash -n scripts/wallbash-watch.sh
           bash -n scripts/cliphist.sh
           bash -n scripts/volumecontrol.sh
@@ -63,7 +64,7 @@ jobs:
           grep -q 'window-rule {' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'include "wallbash.kdl"' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'include "keybinds.kdl"' "$RUNNER_TEMP/niri-config.kdl"
-          grep -q 'QT_QPA_PLATFORMTHEME "qt6ct"' "$RUNNER_TEMP/niri-config.kdl"
+          grep -q 'QT_QPA_PLATFORMTHEME "kde"' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'spawn-at-startup "/home/test/.cargo/bin/amane" "run"' "$RUNNER_TEMP/niri-config.kdl"
           if grep -q '^binds {' "$RUNNER_TEMP/niri-config.kdl"; then
             echo "Root binds block was not migrated"
