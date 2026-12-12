@@ -1,0 +1,13 @@
+[Unit]
+Description=my-rice clipboard history watcher (cliphist)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/cliphist-watch.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
