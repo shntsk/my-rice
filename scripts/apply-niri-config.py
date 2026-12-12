@@ -65,8 +65,15 @@ def remove_named_blocks(text: str, name: str) -> str:
 
 
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--strip-binds":
+        config = Path(sys.argv[2])
+        if not config.is_file():
+            raise SystemExit(f"Niri config not found: {config}")
+        config.write_text(remove_named_blocks(config.read_text(), "binds"))
+        return
+
     if len(sys.argv) != 3:
-        raise SystemExit("usage: apply-niri-config.py CONFIG_KDL AMANE_BIN")
+        raise SystemExit("usage: apply-niri-config.py CONFIG_KDL AMANE_BIN | --strip-binds CONFIG_KDL")
 
     config = Path(sys.argv[1])
     amane_bin = sys.argv[2]
