@@ -370,7 +370,7 @@ install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-wallbash.service" \
 mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.config/niri"
 
 if [[ ! -f "$NIRI_THEME" ]]; then
-    cat > "$NIRI_THEME" <<'EOF_THEME'
+    cat > "$NIRI_THEME" <<EOF_THEME
 // Fallback until Wallbash reads the first selected wallpaper.
 layout {
     background-color "transparent"
@@ -435,14 +435,18 @@ EOF_NIRI
 fi
 
 # Keep existing personal Niri settings. Only append missing startup entries and theme include.
-python3 - "$NIRI_CONFIG" <<'PY'
+python3 - "$NIRI_CONFIG" "$AMANE_BIN" <<'PY'
 from pathlib import Path
 import sys
 
 path = Path(sys.argv[1])
+amane_bin = sys.argv[2]
 text = path.read_text()
+text = text.replace("@AMANE_BIN@", amane_bin)
+text = text.replace('spawn-at-startup "amane" "run"', f'spawn-at-startup "{amane_bin}" "run"')
+text = text.replace('spawn "amane"', f'spawn "{amane_bin}"')
 required = [
-    'spawn-at-startup "amane" "run"',
+    f'spawn-at-startup "{amane_bin}" "run"',
     'spawn-at-startup "xwayland-satellite"',
     'spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"',
     'include "wallbash.kdl"',
