@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # Export Niri's socket into the user service manager so wallpaper changes can reload KDL.
-variables=(WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE)
+variables=(WAYLAND_DISPLAY XDG_RUNTIME_DIR XDG_CURRENT_DESKTOP XDG_SESSION_TYPE)
 [[ -n "${NIRI_SOCKET:-}" ]] && variables+=(NIRI_SOCKET)
 systemctl --user import-environment "${variables[@]}" 2>/dev/null || true
 
