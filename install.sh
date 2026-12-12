@@ -10,7 +10,7 @@ readonly AMANE_REPO="https://github.com/MystiaFin/amane.git"
 readonly SUZUHA_REPO="https://github.com/MystiaFin/suzuha.git"
 readonly AMANE_BRANCH="dev"
 readonly SUZUHA_BRANCH="main"
-readonly WALLBASH_PATCH_VERSION="1"
+readonly WALLBASH_PATCH_VERSION="2"
 
 readonly STAMP="$(date +%Y%m%d-%H%M%S)"
 readonly BACKUP_ROOT="$HOME/.local/share/my-rice-backup/$STAMP"
@@ -233,9 +233,15 @@ CACHE_MATCH=0
 # Compare it with the current dev checkout before deciding to rebuild the CLI.
 if [[ -d "$AMANE_CACHE/src" && -f "$AMANE_CACHE/Cargo.toml" && -f "$AMANE_CACHE/Cargo.lock" ]]; then
     if cmp -s "$AMANE_SRC/Cargo.toml" "$AMANE_CACHE/Cargo.toml" &&
-       cmp -s "$AMANE_SRC/Cargo.lock" "$AMANE_CACHE/Cargo.lock" &&
-       diff -qr "$AMANE_SRC/src" "$AMANE_CACHE/src" >/dev/null; then
+       cmp -s "$AMANE_SRC/Cargo.lock" "$AMANE_CACHE/Cargo.lock"; then
         CACHE_MATCH=1
+        while IFS= read -r -d '' relative; do
+            if [[ ! -f "$AMANE_CACHE/$relative" ]] ||
+               ! cmp -s "$AMANE_SRC/$relative" "$AMANE_CACHE/$relative"; then
+                CACHE_MATCH=0
+                break
+            fi
+        done < <(git -C "$AMANE_SRC" ls-files -z -- src)
     fi
 fi
 
