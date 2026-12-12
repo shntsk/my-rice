@@ -24,6 +24,7 @@ readonly AMANE_CONFIG="$HOME/.config/amane"
 readonly NIRI_CONFIG="$HOME/.config/niri/config.kdl"
 readonly NIRI_THEME="$HOME/.config/niri/wallbash.kdl"
 readonly NIRI_KEYBINDS="$HOME/.config/niri/keybinds.kdl"
+readonly NIRI_WINDOW_RULES="$HOME/.config/niri/window-rules.kdl"
 readonly WALLPAPER_DIR="$HOME/Pictures/Wallpapers/MystiaFin"
 readonly AMANE_BIN="$HOME/.cargo/bin/amane"
 readonly AMANE_SHELL="${XDG_CACHE_HOME:-$HOME/.cache}/amane/amane-shell"
@@ -519,6 +520,19 @@ text = re.sub(
 path.write_text(text)
 PY
 
+# Install the 0xrinful-style window rules as a separate managed include.
+WINDOW_RULES_HASH="$(sha256sum "$SCRIPT_DIR/config/niri/window-rules.kdl" | cut -d' ' -f1)"
+WINDOW_RULES_MARKER="$STATE_DIR/window-rules.sha256"
+if [[ -e "$NIRI_WINDOW_RULES" ]]; then
+    CURRENT_WINDOW_RULES_HASH="$(sha256sum "$NIRI_WINDOW_RULES" | cut -d' ' -f1)"
+    PREVIOUS_WINDOW_RULES_HASH="$(cat "$WINDOW_RULES_MARKER" 2>/dev/null || true)"
+    if [[ -z "$PREVIOUS_WINDOW_RULES_HASH" || "$CURRENT_WINDOW_RULES_HASH" != "$PREVIOUS_WINDOW_RULES_HASH" ]]; then
+        backup_path "$NIRI_WINDOW_RULES"
+    fi
+fi
+install -Dm644 "$SCRIPT_DIR/config/niri/window-rules.kdl" "$NIRI_WINDOW_RULES"
+printf '%s\n' "$WINDOW_RULES_HASH" > "$WINDOW_RULES_MARKER"
+
 # Render managed keybinds to a temporary file, then preserve any local edits in backup.
 KEYBINDS_TMP="$(mktemp)"
 cp "$SCRIPT_DIR/config/niri/keybinds.kdl" "$KEYBINDS_TMP"
@@ -572,7 +586,9 @@ python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" --strip-binds "$NIRI_THEME"
 python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" "$NIRI_CONFIG" "$AMANE_BIN"
 
 grep -Fqx 'include "keybinds.kdl"' "$NIRI_CONFIG" || die "O include keybinds.kdl não foi aplicado ao Niri."
+grep -Fqx 'include "window-rules.kdl"' "$NIRI_CONFIG" || die "O include window-rules.kdl não foi aplicado ao Niri."
 [[ -s "$NIRI_KEYBINDS" ]] || die "Arquivo de keybinds do Niri ausente."
+[[ -s "$NIRI_WINDOW_RULES" ]] || die "Arquivo de regras visuais do Niri ausente."
 for ipc in launcher wallpaper control utility lock settings mixer power; do
     grep -Fq "\"ipc\" \"call\" \"$ipc\"" "$NIRI_KEYBINDS" || \
         die "Keybinds não contêm o IPC Amane/Suzuha esperado: $ipc."
