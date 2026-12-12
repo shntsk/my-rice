@@ -216,8 +216,13 @@ fi
 WALLPAPER_COUNT=0
 while IFS= read -r -d '' wallpaper; do
     WALLPAPER_COUNT=$((WALLPAPER_COUNT + 1))
-    if grep -a -q '^version https://git-lfs.github.com/spec/v1
+    if grep -a -q "^version https://git-lfs.github.com/spec/v1$" "$wallpaper"; then
+        die "Imagem ainda é um ponteiro Git LFS: $wallpaper. Verifique a conexão e execute git lfs pull."
+    fi
+done < <(find "$WALLPAPER_DIR" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) -print0)
 
+[[ "$WALLPAPER_COUNT" -gt 0 ]] || die "Nenhuma imagem PNG/JPG/JPEG encontrada em $WALLPAPER_DIR."
+ok "$WALLPAPER_COUNT wallpapers reais disponíveis em $WALLPAPER_DIR."
 say "Instalando apenas fontes ausentes"
 FONT_DIR="$HOME/.local/share/fonts"
 mkdir -p "$FONT_DIR"
