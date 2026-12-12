@@ -4,7 +4,7 @@ set -Eeuo pipefail
 IFS=$'\n\t'
 
 usage() {
-    printf 'Usage: %s IMAGE [OUTPUT_PREFIX]\n' "$0" >&2
+    printf 'Usage: %s IMAGE [OUTPUT_PREFIX] [auto|light|dark]\n' "$0" >&2
     exit 2
 }
 
@@ -35,14 +35,31 @@ if [[ -z "${RANKED[0]:-}" ]]; then
     exit 1
 fi
 
-MEAN="$(magick "${IMAGE}[0]" -resize '1x1!' -alpha off -colorspace Gray -format '%[fx:mean]' info:)"
-if awk -v value="$MEAN" 'BEGIN { exit !(value < 0.5) }'; then
-    MODE="dark"
-    mapfile -t COLORS < <(printf '%s\n' "${RANKED[@]:0:4}" | sort)
-else
-    MODE="light"
-    mapfile -t COLORS < <(printf '%s\n' "${RANKED[@]:0:4}" | sort -r)
-fi
+MODE_OVERRIDE="${3:-auto}"
+case "$MODE_OVERRIDE" in
+    dark)
+        MODE="dark"
+        mapfile -t COLORS < <(printf '%s\n' "${RANKED[@]:0:4}" | sort)
+        ;;
+    light)
+        MODE="light"
+        mapfile -t COLORS < <(printf '%s\n' "${RANKED[@]:0:4}" | sort -r)
+        ;;
+    auto)
+        MEAN="$(magick "${IMAGE}[0]" -resize '1x1!' -alpha off -colorspace Gray -format '%[fx:mean]' info:)"
+        if awk -v value="$MEAN" 'BEGIN { exit !(value < 0.5) }'; then
+            MODE="dark"
+            mapfile -t COLORS < <(printf '%s\n' "${RANKED[@]:0:4}" | sort)
+        else
+            MODE="light"
+            mapfile -t COLORS < <(printf '%s\n' "${RANKED[@]:0:4}" | sort -r)
+        fi
+        ;;
+    *)
+        echo "Invalid mode '$MODE_OVERRIDE'; expected auto, light or dark." >&2
+        exit 2
+        ;;
+esac
 
 while ((${#COLORS[@]} < 4)); do
     COLORS+=("${COLORS[-1]}")
