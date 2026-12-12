@@ -44,13 +44,20 @@ seed_selection "arquivos" "text/uri-list" "text/uri-list"
 # Preserve the old my-rice behavior: track the Wayland primary text selection too.
 seed_selection "seleção primária" "text/plain" "text" --primary
 
+watch_primary() {
+    while true; do
+        wl-paste --primary --type text --watch "$RSCLIPD" store --mime text/plain 2>/dev/null || true
+        sleep 2
+    done
+}
+
 "$RSCLIPD" watch &
 DAEMON_PID=$!
-wl-paste --primary --type text --watch "$RSCLIPD" store --mime text/plain &
+watch_primary &
 PRIMARY_PID=$!
 
 set +e
-wait -n "$DAEMON_PID" "$PRIMARY_PID"
+wait "$DAEMON_PID"
 STATUS=$?
 set -e
 exit "$STATUS"
