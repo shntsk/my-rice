@@ -61,7 +61,11 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 
 The clipboard history uses [rsclip](https://github.com/jR4dh3y/rsclip), a Rust/GTK4 Wayland manager. `rsclipd.service` captures text, PNG images and file references into a SQLite database; `rsclip-ui.service` preloads the resident history overlay. `Mod+V` calls `rsclipd toggle`, which communicates with the resident UI without repeatedly starting GTK. The startup wrapper imports the current clipboard contents and keeps watching both the regular clipboard and the primary text selection. The overlay supports search, filters, previews, pins, OCR, links, colors and a separate masked Secrets view. Its dark graphite palette follows the wallpaper accent and Suzuha Light/Dark mode through Wallbash.
 
-The installer disables the old `my-rice-cliphist.service`, removes its helper scripts and uninstalls the `cliphist` package. The previous cliphist cache is intentionally left untouched so its old history is not deleted. rsclip keeps its own SQLite history at `~/.local/state/rsclip/rsclip.db` and reads its settings from `~/.config/rsclip/config.toml`.\n\nThe dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
+The installer disables the old `my-rice-cliphist.service`, removes its helper scripts and uninstalls the `cliphist` package. The previous cliphist cache is intentionally left untouched so its old history is not deleted. rsclip keeps its own SQLite history at `~/.local/state/rsclip/rsclip.db` and reads its settings from `~/.config/rsclip/config.toml`.
+
+The rsclip configuration is installed at `~/.config/rsclip/config.toml`. Wallbash regenerates the included `themes/my-rice-wallbash.toml` whenever the wallpaper or Light/Dark mode changes; rsclip reloads the theme without restarting the daemon. Existing rsclip configuration files are preserved.
+
+The dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
 
 The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
 
@@ -151,4 +155,7 @@ The GitHub Actions workflow checks Bash/Python syntax, Niri config migration, pa
 | Shared palette state | `~/.local/state/amane/wallbash-palette` |
 | Suzuha wallpaper selection | `~/.local/state/amane/wallpaper-selection` |
 | Wallpapers | `~/Pictures/Wallpapers/MystiaFin` |
-| Wallpaper watcher | `my-rice-wallbash.service` |\n| Clipboard daemon | `rsclipd.service` |\n| Clipboard overlay preloader | `rsclip-ui.service` |\n| Clipboard database | `~/.local/state/rsclip/rsclip.db` |\n| Clipboard config | `~/.config/rsclip/config.toml` |
+| Wallpaper watcher | `my-rice-wallbash.service` |
+| Clipboard daemon | `rsclipd.service` |\n| Clipboard overlay preloader | `rsclip-ui.service` |
+| Clipboard database | `~/.local/state/rsclip/rsclip.db` |
+| Clipboard config | `~/.config/rsclip/config.toml` |
