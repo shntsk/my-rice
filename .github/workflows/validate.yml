@@ -33,3 +33,37 @@ jobs:
           python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
           grep -q 'MY-RICE WALLBASH PALETTE INTEGRATION' "$RUNNER_TEMP/suzuha/src/theme.rs"
           grep -q '.ipc("wallbash", wallbash_updated)' "$RUNNER_TEMP/suzuha/src/main.rs"
+
+      - name: Install Amane native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config libwayland-dev libxkbcommon-dev \
+            libfontconfig1-dev libfreetype-dev libexpat1-dev \
+            libvulkan-dev libpulse-dev libpam0g-dev
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Compile patched Suzuha against Amane dev
+        run: |
+          git clone --depth 1 --branch dev https://github.com/MystiaFin/amane.git "$RUNNER_TEMP/amane"
+          mkdir -p "$RUNNER_TEMP/shell-check"
+          cp -a "$RUNNER_TEMP/suzuha/src" "$RUNNER_TEMP/shell-check/src"
+          cat > "$RUNNER_TEMP/shell-check/Cargo.toml" <<EOF
+          [package]
+          name = "suzuha-ci-check"
+          version = "0.1.0"
+          edition = "2024"
+
+          [[bin]]
+          name = "suzuha-ci-check"
+          path = "$RUNNER_TEMP/shell-check/src/main.rs"
+
+          [dependencies]
+          amane = { path = "$RUNNER_TEMP/amane" }
+
+          [workspace]
+          EOF
+          cargo check --manifest-path "$RUNNER_TEMP/shell-check/Cargo.toml"
+
