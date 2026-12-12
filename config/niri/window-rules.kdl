@@ -21,7 +21,7 @@ window-rule {
 
 // Brave replaces Firefox in this setup.
 window-rule {
-    match app-id=r#"(?i)(brave-browser|com\\.brave\\.Browser)"#
+    match app-id=r#"(?i)brave"#
     draw-border-with-background false
     opacity 0.95
 }
