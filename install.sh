@@ -447,9 +447,15 @@ required = [
     'spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"',
     'include "wallbash.kdl"',
 ]
+active_lines = {
+    line.strip()
+    for line in text.splitlines()
+    if line.strip() and not line.lstrip().startswith("//")
+}
 for line in required:
-    if line not in text:
+    if line not in active_lines:
         text = text.rstrip() + "\n\n" + line + "\n"
+        active_lines.add(line)
 path.write_text(text)
 PY
 
