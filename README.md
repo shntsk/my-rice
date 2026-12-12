@@ -65,6 +65,8 @@ The installer disables the old `my-rice-cliphist.service`, removes its helper sc
 
 The rsclip configuration is installed at `~/.config/rsclip/config.toml`. Wallbash regenerates the included `themes/my-rice-wallbash.toml` whenever the wallpaper or Light/Dark mode changes; rsclip reloads the theme without restarting the daemon. Existing rsclip configuration files are preserved.
 
+The Secrets view only masks values in the UI; rsclip stores secret values directly in its SQLite database without encryption. Do not use it as a password manager for sensitive credentials.
+
 The dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
 
 The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
