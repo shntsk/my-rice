@@ -1,0 +1,82 @@
+// 0xrinful-style Niri keybinds adapted to Amane/Suzuha IPC.
+// Generated/installed by shntsk/my-rice. Edit this file after installation if desired.
+
+binds {
+    Mod+Slash { show-hotkey-overlay; }
+
+    // Applications and Amane panels
+    Mod+Q hotkey-overlay-title="Open terminal: Kitty" { spawn "kitty"; }
+    Mod+E hotkey-overlay-title="Open browser: Brave" { spawn "brave"; }
+    Mod+F hotkey-overlay-title="Open file manager: Thunar" { spawn "thunar"; }
+    Mod+A hotkey-overlay-title="Amane application launcher" { spawn "@AMANE_BIN@" "ipc" "call" "launcher" "toggle"; }
+    Mod+V hotkey-overlay-title="Clipboard history" { spawn "@HOME@/.local/bin/cliphist.sh"; }
+    Mod+Shift+W hotkey-overlay-title="Suzuha wallpaper picker" { spawn "@AMANE_BIN@" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+Shift+C hotkey-overlay-title="Suzuha control center" { spawn "@AMANE_BIN@" "ipc" "call" "control" "toggle"; }
+    Mod+Ctrl+Alt+U hotkey-overlay-title="Suzuha utilities" { spawn "@AMANE_BIN@" "ipc" "call" "utility" "toggle"; }
+    Mod+Ctrl+Alt+L hotkey-overlay-title="Lock screen" { spawn "@AMANE_BIN@" "ipc" "call" "lock"; }
+    Mod+Backspace hotkey-overlay-title="Suzuha power menu" { spawn "@AMANE_BIN@" "ipc" "call" "power" "toggle"; }
+    Mod+Comma hotkey-overlay-title="Suzuha settings" { spawn "@AMANE_BIN@" "ipc" "call" "settings"; }
+    Mod+M hotkey-overlay-title="Suzuha audio mixer" { spawn "@AMANE_BIN@" "ipc" "call" "mixer"; }
+
+    // PipeWire volume and backlight controls
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "@HOME@/.local/bin/volumecontrol.sh" "-o" "i"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "@HOME@/.local/bin/volumecontrol.sh" "-o" "d"; }
+    XF86AudioMute allow-when-locked=true { spawn "@HOME@/.local/bin/volumecontrol.sh" "-o" "m"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "@HOME@/.local/bin/volumecontrol.sh" "-i" "m"; }
+
+    XF86MonBrightnessUp allow-when-locked=true { spawn "@HOME@/.local/bin/brightnesscontrol.sh" "i"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "@HOME@/.local/bin/brightnesscontrol.sh" "d"; }
+
+    // Window and workspace navigation (same layout as 0xrinful/dotfiles)
+    Mod+O repeat=false { toggle-overview; }
+    Mod+X { close-window; }
+
+    Mod+H { focus-column-left; }
+    Mod+J { focus-window-or-workspace-down; }
+    Mod+K { focus-window-or-workspace-up; }
+    Mod+L { focus-column-right; }
+
+    Mod+Shift+H { move-column-left; }
+    Mod+Shift+J { move-window-down; }
+    Mod+Shift+K { move-window-up; }
+    Mod+Shift+L { move-column-right; }
+
+    Mod+Alt+J { move-window-to-workspace-down; }
+    Mod+Alt+K { move-window-to-workspace-up; }
+
+    Mod+Ctrl+J { move-workspace-down; }
+    Mod+Ctrl+K { move-workspace-up; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+
+    Mod+BracketLeft { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    Mod+R { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-window-height; }
+    Mod+Ctrl+R { reset-window-height; }
+    Mod+W { maximize-column; }
+    Alt+Return { fullscreen-window; }
+
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    Mod+I { spawn "@HOME@/.local/bin/keyboardswitch.sh"; }
+
+    Print { screenshot-screen; }
+    Mod+P { screenshot; }
+    Mod+Shift+P { spawn "hyprpicker" "-an"; }
+
+    Mod+Escape { quit; }
+    Mod+F1 { power-off-monitors; }
+}
