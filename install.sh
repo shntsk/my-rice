@@ -8,9 +8,11 @@ IFS=$'\n\t'
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly AMANE_REPO="https://github.com/MystiaFin/amane.git"
 readonly SUZUHA_REPO="https://github.com/MystiaFin/suzuha.git"
+readonly WALLPAPER_REPO="https://github.com/MystiaFin/Wallpapers.git"
+readonly WALLPAPER_BRANCH="main"
 readonly AMANE_BRANCH="dev"
 readonly SUZUHA_BRANCH="main"
-readonly WALLBASH_PATCH_VERSION="2"
+readonly WALLBASH_PATCH_VERSION="3"
 
 readonly STAMP="$(date +%Y%m%d-%H%M%S)"
 readonly BACKUP_ROOT="$HOME/.local/share/my-rice-backup/$STAMP"
@@ -21,6 +23,8 @@ readonly SUZUHA_SRC="$SRC_ROOT/suzuha"
 readonly AMANE_CONFIG="$HOME/.config/amane"
 readonly NIRI_CONFIG="$HOME/.config/niri/config.kdl"
 readonly NIRI_THEME="$HOME/.config/niri/wallbash.kdl"
+readonly NIRI_KEYBINDS="$HOME/.config/niri/keybinds.kdl"
+readonly WALLPAPER_DIR="$HOME/Pictures/Wallpapers/MystiaFin"
 readonly AMANE_BIN="$HOME/.cargo/bin/amane"
 readonly AMANE_SHELL="${XDG_CACHE_HOME:-$HOME/.cache}/amane/amane-shell"
 
@@ -79,12 +83,13 @@ cat <<'BANNER'
 ========================================================
  MY-RICE | CachyOS Minimal
  Niri + Ly + Amane(dev) + Suzuha + Wallbash
- Intel graphics + paru + Brave Browser
+0xrinful-style keybinds + GTK light/dark + Wallpapers + Brave
 ========================================================
 
-- Wallbash compartilha as cores do wallpaper entre Niri e Suzuha.
-- Focus-ring azul desligado; bordas ativas/inativas seguem o wallpaper.
-- Overview do Niri usa a paleta Wallbash.
+- Keybinds seguem o layout de 0xrinful/dotfiles, usando IPCs do Amane/Suzuha.
+- Auto/Light/Dark no Suzuha controla Niri, GTK/libadwaita e Kitty.
+- Wallbash atualiza Niri quando o wallpaper ou color_mode muda.
+- Wallpapers vêm de MystiaFin/Wallpapers.
 - Pacotes já instalados serão ignorados (--needed).
 - Amane/Suzuha só serão recompilados se houver atualização ou patch novo.
 - TTY1 continua livre para recuperação.
@@ -125,7 +130,7 @@ PACKAGES=(
     polkit polkit-gnome gnome-keyring
     ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols
     noto-fonts noto-fonts-emoji
-    brightnessctl playerctl wl-clipboard grim slurp
+    brightnessctl playerctl wl-clipboard grim slurp fuzzel cliphist hyprpicker
     thunar fastfetch btop mpv
     cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
     jq ripgrep unzip zip 7zip pciutils
@@ -177,6 +182,29 @@ if pacman -Q xwayland-satellite >/dev/null 2>&1; then
 else
     paru -S --needed --noconfirm xwayland-satellite
 fi
+
+ 
+say "Instalando wallpapers MystiaFin"
+mkdir -p "$(dirname "$WALLPAPER_DIR")"
+if [[ -d "$WALLPAPER_DIR/.git" ]]; then
+    WALL_REMOTE="$(git -C "$WALLPAPER_DIR" remote get-url origin 2>/dev/null || true)"
+    if [[ "$WALL_REMOTE" == *"MystiaFin/Wallpapers"* ]]; then
+        if [[ -z "$(git -C "$WALLPAPER_DIR" status --porcelain)" ]]; then
+            git -C "$WALLPAPER_DIR" fetch origin "$WALLPAPER_BRANCH"
+            git -C "$WALLPAPER_DIR" pull --ff-only origin "$WALLPAPER_BRANCH"
+        else
+            warn "Wallpapers tem alterações locais; preservando sua cópia sem atualizar."
+        fi
+    else
+        die "$WALLPAPER_DIR já contém outro repositório Git. Não vou sobrescrevê-lo."
+    fi
+else
+    if [[ -e "$WALLPAPER_DIR" ]]; then
+        backup_path "$WALLPAPER_DIR"
+    fi
+    git clone --depth 1 --branch "$WALLPAPER_BRANCH" "$WALLPAPER_REPO" "$WALLPAPER_DIR"
+fi
+ok "Wallpapers disponíveis em $WALLPAPER_DIR."
 
 say "Instalando apenas fontes ausentes"
 FONT_DIR="$HOME/.local/share/fonts"
@@ -328,36 +356,81 @@ else
 fi
 
 # Keep the palette-following preferences enabled even when no build was needed.
-say "Verificando preferências de cores dinâmicas"
-python3 - "$HOME/.local/state/amane/settings" <<'PY'
+say "Configurando preferências de tema sem sobrescrever Light/Dark escolhidos"
+python3 - "$HOME/.local/state/amane/settings" "$STATE_DIR/integrations-initialized" <<'PY'
+from pathlib import Path
+import sys
+
+settings_path = Path(sys.argv[1])
+integration_marker = Path(sys.argv[2])
+wallpaper_folder = "~/Pictures/Wallpapers/MystiaFin"
+
+lines = settings_path.read_text().splitlines() if settings_path.exists() else []
+values = {}
+order = []
+for line in lines:
+    if "=" not in line:
+        continue
+    key, value = line.split("=", 1)
+    key = key.strip()
+    if key not in values:
+        order.append(key)
+    values[key] = value.strip()
+
+# Point the picker to the downloaded collection when it still uses Amane's default folder.
+if values.get("wallpaper_folder") in (None, "", "~/Pictures/Wallpapers"):
+    values["wallpaper_folder"] = wallpaper_folder
+
+# Wallpaper colors stay enabled unless the user explicitly disabled them.
+values.setdefault("follow_wallpaper", "true")
+
+# On the first managed install, opt in to GTK and Kitty so applications follow Suzuha's
+# current Auto/Light/Dark mode. Later runs preserve the user's choice in Suzuha Settings.
+if not integration_marker.exists():
+    values["integration_gtk"] = "true"
+    values["integration_terminal"] = "true"
+
+for key in ("wallpaper_folder", "follow_wallpaper", "integration_gtk", "integration_terminal"):
+    if key not in order:
+        order.append(key)
+
+settings_path.parent.mkdir(parents=True, exist_ok=True)
+settings_path.write_text("".join(f"{key}={values[key]}\n" for key in order))
+integration_marker.parent.mkdir(parents=True, exist_ok=True)
+integration_marker.touch(exist_ok=True)
+PY
+
+# Amane's GTK integration owns this stylesheet symlink. Preserve an existing custom file once.
+if [[ ! -f "$STATE_DIR/gtk-css-backed-up" && ( -e "$HOME/.config/gtk-4.0/gtk.css" || -L "$HOME/.config/gtk-4.0/gtk.css" ) ]]; then
+    backup_path "$HOME/.config/gtk-4.0/gtk.css"
+    touch "$STATE_DIR/gtk-css-backed-up"
+fi
+
+# Kitty reads Amane's generated palette and can be recolored while running.
+KITTY_CONFIG="$HOME/.config/kitty/kitty.conf"
+KITTY_COLORS="$HOME/.local/state/amane/terminal-colors-kitty.conf"
+mkdir -p "$(dirname "$KITTY_CONFIG")" "$(dirname "$KITTY_COLORS")"
+touch "$KITTY_COLORS"
+if [[ -e "$KITTY_CONFIG" && ! -f "$STATE_DIR/kitty-config-backed-up" ]]; then
+    cp -a "$KITTY_CONFIG" "$BACKUP_ROOT/kitty.conf"
+    touch "$STATE_DIR/kitty-config-backed-up"
+fi
+python3 - "$KITTY_CONFIG" <<'PY'
 from pathlib import Path
 import sys
 
 path = Path(sys.argv[1])
-updates = {
-    "scheme": "dynamic",
-    "color_mode": "auto",
-    "manual_accent": "false",
-    "follow_wallpaper": "true",
-}
+required = [
+    "allow_remote_control socket-only",
+    "listen_on unix:@amane-kitty",
+    "include ~/.local/state/amane/terminal-colors-kitty.conf",
+]
 lines = path.read_text().splitlines() if path.exists() else []
-seen = set()
-result = []
-
-for line in lines:
-    key = line.split("=", 1)[0] if "=" in line else None
-    if key in updates:
-        result.append(f"{key}={updates[key]}")
-        seen.add(key)
-    else:
-        result.append(line)
-
-for key, value in updates.items():
-    if key not in seen:
-        result.append(f"{key}={value}")
-
+for line in required:
+    if line not in lines:
+        lines.append(line)
 path.parent.mkdir(parents=True, exist_ok=True)
-path.write_text("\n".join(result).rstrip() + "\n")
+path.write_text("\n".join(lines).rstrip() + "\n")
 PY
 
 say "Instalando sincronização Wallbash"
@@ -369,9 +442,11 @@ install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-wallbash.service" \
 
 mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.config/niri"
 
+mkdir -p "$HOME/.config/niri"
+
 if [[ ! -f "$NIRI_THEME" ]]; then
-    cat > "$NIRI_THEME" <<EOF_THEME
-// Fallback until Wallbash reads the first selected wallpaper.
+    cat > "$NIRI_THEME" <<'EOF_THEME'
+// Fallback until the first wallpaper palette is generated.
 layout {
     background-color "transparent"
     focus-ring {
@@ -387,13 +462,6 @@ layout {
 overview {
     backdrop-color "#181825"
 }
-binds {
-    Mod+Space { spawn "$AMANE_BIN" "ipc" "call" "launcher" "toggle"; }
-    Mod+Shift+W { spawn "$AMANE_BIN" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Shift+C { spawn "$AMANE_BIN" "ipc" "call" "control" "toggle"; }
-    Mod+Ctrl+Alt+U { spawn "$AMANE_BIN" "ipc" "call" "utility" "toggle"; }
-    Mod+Ctrl+Alt+L { spawn "$AMANE_BIN" "ipc" "call" "lock"; }
-}
 layer-rule {
     match namespace="^wallpaper$"
     place-within-backdrop true
@@ -401,90 +469,51 @@ layer-rule {
 EOF_THEME
 fi
 
-# Migrate generated theme bindings from PATH lookup to the absolute Cargo binary path.
+# Repair the old invalid one-line KDL and migrate any previous "amane" commands.
 python3 - "$NIRI_THEME" "$AMANE_BIN" <<'PY'
 from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-amane_bin = sys.argv[2]
-if path.exists():
-    import re
-
-    text = path.read_text()
-    text = text.replace('spawn "amane"', f'spawn "{amane_bin}"')
-    # Repair the invalid one-line KDL emitted by the previous installer version.
-    text = re.sub(
-        r"focus-ring\s*\{\s*off\s*\}",
-        "focus-ring {\n        off\n    }",
-        text,
-    )
-    path.write_text(text)
-PY
-
-if [[ ! -f "$NIRI_CONFIG" ]]; then
-    cat > "$NIRI_CONFIG" <<'EOF_NIRI'
-spawn-at-startup "amane" "run"
-spawn-at-startup "xwayland-satellite"
-spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-
-binds {
-    Mod+Return { spawn "kitty"; }
-    Mod+Q { close-window; }
-    Mod+Shift+E { quit; }
-    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
-    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Shift+C { spawn "amane" "ipc" "call" "control" "toggle"; }
-    Mod+Ctrl+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
-    Mod+Ctrl+Alt+L { spawn "amane" "ipc" "call" "lock"; }
-    Mod+1 { focus-workspace 1; }
-    Mod+2 { focus-workspace 2; }
-    Mod+3 { focus-workspace 3; }
-    Mod+4 { focus-workspace 4; }
-    Mod+5 { focus-workspace 5; }
-    Mod+6 { focus-workspace 6; }
-    Mod+7 { focus-workspace 7; }
-    Mod+8 { focus-workspace 8; }
-    Mod+9 { focus-workspace 9; }
-    XF86AudioRaiseVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+"; }
-    XF86AudioLowerVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
-    XF86AudioMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-    XF86AudioMicMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
-    XF86MonBrightnessUp { spawn "brightnessctl" "set" "+5%"; }
-    XF86MonBrightnessDown { spawn "brightnessctl" "set" "5%-"; }
-    Print { spawn "sh" "-c" "grim -g \\"$(slurp)\\" - | wl-copy"; }
-}
-EOF_NIRI
-fi
-
-# Keep existing personal Niri settings. Only append missing startup entries and theme include.
-python3 - "$NIRI_CONFIG" "$AMANE_BIN" <<'PY'
-from pathlib import Path
+import re
 import sys
 
 path = Path(sys.argv[1])
 amane_bin = sys.argv[2]
 text = path.read_text()
-text = text.replace("@AMANE_BIN@", amane_bin)
-text = text.replace('spawn-at-startup "amane" "run"', f'spawn-at-startup "{amane_bin}" "run"')
 text = text.replace('spawn "amane"', f'spawn "{amane_bin}"')
-required = [
-    f'spawn-at-startup "{amane_bin}" "run"',
-    'spawn-at-startup "xwayland-satellite"',
-    'spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"',
-    'include "wallbash.kdl"',
-]
-active_lines = {
-    line.strip()
-    for line in text.splitlines()
-    if line.strip() and not line.lstrip().startswith("//")
-}
-for line in required:
-    if line not in active_lines:
-        text = text.rstrip() + "\n\n" + line + "\n"
-        active_lines.add(line)
+text = re.sub(
+    r"focus-ring\s*\{\s*off\s*\}",
+    "focus-ring {\n        off\n    }",
+    text,
+)
 path.write_text(text)
 PY
+
+# Install the exact keybind set from the reference rice, remapped to Amane IPC.
+install -Dm644 "$SCRIPT_DIR/config/niri/keybinds.kdl" "$NIRI_KEYBINDS"
+python3 - "$NIRI_KEYBINDS" "$AMANE_BIN" "$HOME" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+text = text.replace("@AMANE_BIN@", sys.argv[2])
+text = text.replace("@HOME@", sys.argv[3])
+path.write_text(text)
+PY
+
+# Install helpers referenced by the keybinds.
+install -Dm755 "$SCRIPT_DIR/scripts/cliphist.sh" "$HOME/.local/bin/cliphist.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/volumecontrol.sh" "$HOME/.local/bin/volumecontrol.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brightnesscontrol.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/keyboardswitch.sh" "$HOME/.local/bin/keyboardswitch.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/session-init.sh" "$HOME/.local/bin/my-rice-session-init.sh"
+
+if [[ ! -f "$NIRI_CONFIG" ]]; then
+    cat > "$NIRI_CONFIG" <<'EOF_NIRI'
+// my-rice: CachyOS + Niri + Amane/Suzuha
+EOF_NIRI
+fi
+
+python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" "$NIRI_CONFIG" "$AMANE_BIN"
 
 say "Configurando portal do desktop"
 PORTAL_CONFIG="$HOME/.config/xdg-desktop-portal/niri-portals.conf"
