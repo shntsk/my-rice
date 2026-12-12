@@ -15,7 +15,7 @@ chmod +x install.sh
 
 The installer requests sudo once and refreshes the sudo ticket during the installation.
 
-It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, NetworkManager, Bluetooth, Ly, Niri, `paru`, `rsclip-bin`, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
+It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, NetworkManager, Bluetooth, Ly, Niri, `paru`, rsclip v0.1.26 built from its upstream release tag, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
 
 Existing files replaced by the installer are backed up under `~/.local/share/my-rice-backup/`. The Niri migration keeps your other compositor settings but replaces the root `binds {}` block with the managed keybind include.
 
@@ -59,9 +59,9 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 | `Mod+Escape` | Quit Niri |
 | `Mod+F1` | Power off monitors |
 
-The clipboard history uses [rsclip](https://github.com/jR4dh3y/rsclip), a Rust/GTK4 Wayland manager. `rsclipd.service` captures text, PNG images and file references into a SQLite database; `rsclip-ui.service` preloads the resident history overlay. `Mod+V` calls `rsclipd toggle`, which communicates with the resident UI without repeatedly starting GTK. The startup wrapper imports the current clipboard contents and keeps watching both the regular clipboard and the primary text selection. The overlay supports search, filters, previews, pins, OCR, links, colors and a separate masked Secrets view. Its dark graphite palette follows the wallpaper accent and Suzuha Light/Dark mode through Wallbash.
+The clipboard history uses [rsclip](https://github.com/jR4dh3y/rsclip), a Rust/GTK4 Wayland manager. The installer builds the pinned upstream tag `v0.1.26` into `~/.local/bin` instead of using the outdated `rsclip-bin` AUR release. `rsclipd.service` captures text, PNG images and file references into a SQLite database; `rsclip-ui.service` preloads the resident history overlay. `Mod+V` calls the matching `~/.local/bin/rsclipd toggle` command, which communicates with the resident UI without repeatedly starting GTK. The startup wrapper imports the current clipboard contents and keeps watching both the regular clipboard and the primary text selection. The overlay supports search, filters, previews, pins, OCR, links, colors and a separate masked Secrets view. Its dark graphite palette follows the wallpaper accent and Suzuha Light/Dark mode through Wallbash.
 
-The installer disables the old `my-rice-cliphist.service`, removes its helper scripts and uninstalls the `cliphist` package. The previous cliphist cache is intentionally left untouched so its old history is not deleted. rsclip keeps its own SQLite history at `~/.local/state/rsclip/rsclip.db` and reads its settings from `~/.config/rsclip/config.toml`.
+The installer disables the old `my-rice-cliphist.service`, removes its helper scripts and uninstalls the `cliphist` package. It also removes `rsclip-bin` when present, since that AUR package currently ships the older v0.1.11 CLI which lacks the `rsclipd toggle` and `rsclip preload` commands used by this integration. The previous cliphist cache is intentionally left untouched so its old history is not deleted. rsclip keeps its own SQLite history at `~/.local/state/rsclip/rsclip.db` and reads its settings from `~/.config/rsclip/config.toml`.
 
 The rsclip configuration is installed at `~/.config/rsclip/config.toml`. Wallbash regenerates the included `themes/my-rice-wallbash.toml` whenever the wallpaper or Light/Dark mode changes; rsclip reloads the theme without restarting the daemon. Existing rsclip configuration files are preserved.
 
@@ -162,3 +162,4 @@ The GitHub Actions workflow checks Bash/Python syntax, Niri config migration, pa
 | Clipboard overlay preloader | `rsclip-ui.service` |
 | Clipboard database | `~/.local/state/rsclip/rsclip.db` |
 | Clipboard config | `~/.config/rsclip/config.toml` |
+| rsclip binaries | `~/.local/bin/rsclip` and `~/.local/bin/rsclipd` |
