@@ -88,17 +88,22 @@ fn parse_wallbash_color(value: &str) -> Option<Color> {
         raise SystemExit("Suzuha theme.rs changed: cannot locate Mode export safely.")
     theme = theme.replace(anchor, helper.strip("\n"), 1)
 
-    old_palette = '''    let palette = Palette::read();
+    old_palette = '''    drop(settings);
+
+    let palette = Palette::read();
 
     // a choice made by hand wins, otherwise a bright wallpaper gets a light theme
     let light = forced.unwrap_or(palette.light());
 
     let base = palette.background();
     let seed = manual_accent.unwrap_or(palette.accent());'''
-    new_palette = '''    let palette = Palette::read();
-    let wallbash = wallbash_palette();
+    new_palette = '''    let follow_wallpaper = settings.flag("follow_wallpaper");
+    drop(settings);
 
-    // Prefer the same Wallbash palette used by Niri; fall back to Amane's own extraction.
+    let palette = Palette::read();
+    let wallbash = if follow_wallpaper { wallbash_palette() } else { None };
+
+    // Prefer the shared Wallbash palette when following the wallpaper.
     let light = forced.unwrap_or_else(|| {
         wallbash.as_ref().map_or_else(|| palette.light(), |colors| colors.light)
     });
