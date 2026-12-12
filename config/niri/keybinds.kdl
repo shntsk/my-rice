@@ -1,5 +1,6 @@
-// 0xrinful-style Niri keybinds adapted to Amane/Suzuha IPC.
-// Generated/installed by shntsk/my-rice. Edit this file after installation if desired.
+// Source layout: https://github.com/0xrinful/dotfiles/blob/main/config/.config/niri/config.kdl
+// Original Niri navigation bindings are preserved. Rofi, wallpaper-selector and logout
+// actions are replaced with the matching Amane/Suzuha IPCs; app choices match my-rice.
 
 binds {
     Mod+Slash { show-hotkey-overlay; }
