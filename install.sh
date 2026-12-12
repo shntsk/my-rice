@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CachyOS Minimal -> Niri + Ly + Amane(dev) + Suzuha + Wallbash + Intel graphics + paru + Brave
+# CachyOS Minimal -> Niri + Ly + Amane(dev) + Suzuha + rsclip + Wallbash + Intel graphics + paru + Brave
 # Run from a TTY as your regular user: bash install.sh
 
 set -Eeuo pipefail
@@ -83,7 +83,7 @@ cat <<'BANNER'
 
 ========================================================
  MY-RICE | CachyOS Minimal
- Niri + Ly + Amane(dev) + Suzuha + Wallbash
+ Niri + Ly + Amane(dev) + Suzuha + rsclip + Wallbash
 0xrinful-style keybinds + GTK light/dark + Wallpapers + Brave
 ========================================================
 
@@ -132,7 +132,7 @@ PACKAGES=(
     ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols
     noto-fonts noto-fonts-emoji gsettings-desktop-schemas
     tela-circle-icon-theme-dracula qt6ct plasma-integration kconfig xfconf
-    brightnessctl playerctl wl-clipboard grim slurp fuzzel cliphist hyprpicker
+    brightnessctl playerctl wl-clipboard wtype tesseract tesseract-data-eng grim slurp fuzzel hyprpicker
     thunar fastfetch btop mpv
     cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
     jq ripgrep unzip zip 7zip pciutils
@@ -170,6 +170,18 @@ else
     rm -rf "$TMP_PARU"
 fi
 command -v paru >/dev/null 2>&1 || die "paru não foi instalado."
+
+say "Instalando rsclip"
+if pacman -Q rsclip-bin >/dev/null 2>&1; then
+    skip "rsclip-bin já está instalado."
+else
+    paru -S --needed --noconfirm rsclip-bin
+fi
+[[ -x /usr/bin/rsclip ]] || die "O binário /usr/bin/rsclip não foi instalado."
+[[ -x /usr/bin/rsclipd ]] || die "O binário /usr/bin/rsclipd não foi instalado."
+
+say "Removendo a integração antiga do cliphist"
+bash "$SCRIPT_DIR/scripts/remove-cliphist.sh"
 
 say "Verificando Brave Browser"
 if pacman -Q brave-bin >/dev/null 2>&1; then
@@ -473,6 +485,7 @@ say "Instalando sincronização Wallbash"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-colors.sh" "$HOME/.local/bin/wallbash-colors.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-sync.sh" "$HOME/.local/bin/wallbash-sync.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-kde-sync.sh" "$HOME/.local/bin/wallbash-kde-sync.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/wallbash-rsclip-sync.sh" "$HOME/.local/bin/wallbash-rsclip-sync.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-watch.sh" "$HOME/.local/bin/wallbash-watch.sh"
 install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-wallbash.service" \
     "$HOME/.config/systemd/user/my-rice-wallbash.service"
@@ -561,11 +574,23 @@ install -Dm644 "$KEYBINDS_TMP" "$NIRI_KEYBINDS"
 printf '%s\n' "$KEYBINDS_HASH" > "$KEYBINDS_MARKER"
 rm -f "$KEYBINDS_TMP"
 
-# Install helpers referenced by the keybinds.
-install -Dm755 "$SCRIPT_DIR/scripts/cliphist.sh" "$HOME/.local/bin/cliphist.sh"
-install -Dm755 "$SCRIPT_DIR/scripts/cliphist-watch.sh" "$HOME/.local/bin/cliphist-watch.sh"
-install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-cliphist.service" \
-    "$HOME/.config/systemd/user/my-rice-cliphist.service"
+# Install helpers and resident rsclip services referenced by the keybinds.
+install -Dm755 "$SCRIPT_DIR/scripts/rsclip-watch.sh" "$HOME/.local/bin/rsclip-watch.sh"
+install -Dm644 "$SCRIPT_DIR/systemd/user/rsclipd.service" \
+    "$HOME/.config/systemd/user/rsclipd.service"
+install -Dm644 "$SCRIPT_DIR/systemd/user/rsclip-ui.service" \
+    "$HOME/.config/systemd/user/rsclip-ui.service"
+
+mkdir -p "$HOME/.config/rsclip/themes"
+if [[ ! -e "$HOME/.config/rsclip/config.toml" ]]; then
+    install -Dm644 "$SCRIPT_DIR/config/rsclip/config.toml" "$HOME/.config/rsclip/config.toml"
+else
+    skip "Configuração existente do rsclip preservada."
+fi
+if [[ ! -e "$HOME/.config/rsclip/themes/my-rice-wallbash.toml" ]]; then
+    install -Dm644 "$SCRIPT_DIR/config/rsclip/themes/my-rice-wallbash.toml" \
+        "$HOME/.config/rsclip/themes/my-rice-wallbash.toml"
+fi
 install -Dm755 "$SCRIPT_DIR/scripts/volumecontrol.sh" "$HOME/.local/bin/volumecontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brightnesscontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/keyboardswitch.sh" "$HOME/.local/bin/keyboardswitch.sh"
@@ -602,8 +627,13 @@ grep -Fq 'Mod+T hotkey-overlay-title="Open terminal: Kitty"' "$NIRI_KEYBINDS" ||
 grep -Fq 'Mod+F { maximize-column; }' "$NIRI_KEYBINDS" || die "Super+F não está configurado para maximizar/redimensionar a coluna."
 grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' "$NIRI_KEYBINDS" || die "Super+N não está configurado para abrir o Thunar."
 grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está configurado para fechar a janela."
-[[ -x "$HOME/.local/bin/cliphist-watch.sh" ]] || die "O watcher do histórico da área de transferência não foi instalado."
-[[ -f "$HOME/.config/systemd/user/my-rice-cliphist.service" ]] || die "O serviço cliphist não foi instalado."
+command -v rsclip >/dev/null 2>&1 || die "O binário rsclip não foi encontrado."
+command -v rsclipd >/dev/null 2>&1 || die "O binário rsclipd não foi encontrado."
+[[ -x "$HOME/.local/bin/rsclip-watch.sh" ]] || die "O watcher inicial do rsclip não foi instalado."
+[[ -f "$HOME/.config/systemd/user/rsclipd.service" ]] || die "O serviço rsclipd não foi instalado."
+[[ -f "$HOME/.config/systemd/user/rsclip-ui.service" ]] || die "O serviço visual do rsclip não foi instalado."
+grep -Fq 'Mod+V hotkey-overlay-title="Clipboard history"' "$NIRI_KEYBINDS" || die "Super+V não está configurado para o histórico do rsclip."
+grep -Fq 'spawn "rsclipd" "toggle"' "$NIRI_KEYBINDS" || die "Super+V não está conectado ao rsclipd."
 grep -Fq 'Mod+O repeat=false { toggle-overview; }' "$NIRI_KEYBINDS" || die "Super+O não está configurado para a Overview."
 grep -Fq 'QT_QPA_PLATFORMTHEME "kde"' "$NIRI_CONFIG" || die "A integração de cores KDE/KColorScheme não foi conectada ao Niri."
 grep -Fqx 'prefer-no-csd' "$NIRI_WINDOW_RULES" || die "A preferência sem decoração CSD não foi instalada."
@@ -646,7 +676,7 @@ fi
 
 say "Ativando sincronização automática do wallpaper"
 systemctl --user daemon-reload
-systemctl --user enable my-rice-cliphist.service
+systemctl --user enable rsclipd.service rsclip-ui.service
 systemctl --user enable --now my-rice-wallbash.service
 
 # Generate colors immediately if an existing Suzuha wallpaper is selected.
