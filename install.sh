@@ -221,27 +221,37 @@ else
     git -C "$AMANE_SRC" pull --ff-only origin "$AMANE_BRANCH"
 fi
 
-AMANE_COMMIT="$(git -C "$AMANE_SRC" rev-parse HEAD)"
-AMANE_MARKER="$STATE_DIR/amane-cli.commit"
-if [[ -x "$AMANE_BIN" && -f "$AMANE_MARKER" && "$(<"$AMANE_MARKER")" == "$AMANE_COMMIT" ]]; then
-    skip "Amane CLI já corresponde ao commit $AMANE_COMMIT."
-else
-    # Accept an Amane binary manually compiled from this dev checkout after its commit timestamp.
-    COMMIT_TIME="$(git -C "$AMANE_SRC" show -s --format=%ct HEAD)"
-    BIN_TIME=0
-    [[ -x "$AMANE_BIN" ]] && BIN_TIME="$(stat -c %Y "$AMANE_BIN")"
-    if [[ -x "$AMANE_BIN" && ! -f "$AMANE_MARKER" ]] && ((BIN_TIME >= COMMIT_TIME)); then
-        printf '%s\n' "$AMANE_COMMIT" > "$AMANE_MARKER"
-        skip "Amane já está instalado após o commit atual; compilação ignorada."
-    else
-        say "Compilando Amane atualizado"
-        (
-            cd "$AMANE_SRC"
-            cargo install --path cli --locked --force
-        )
-        [[ -x "$AMANE_BIN" ]] || die "Binário Amane não encontrado após a compilação."
-        printf '%s\n' "$AMANE_COMMIT" > "$AMANE_MARKER"
+AMANE_LIBRARY_HASH="$(
+    git -C "$AMANE_SRC" rev-parse HEAD:src HEAD:Cargo.toml HEAD:Cargo.lock |
+        sha256sum | cut -d' ' -f1
+)"
+AMANE_MARKER="$STATE_DIR/amane-cli.library-hash"
+AMANE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/amane/library"
+CACHE_MATCH=0
+
+# Amane unpacks the exact library embedded in its CLI here during amane compile.
+# Compare it with the current dev checkout before deciding to rebuild the CLI.
+if [[ -d "$AMANE_CACHE/src" && -f "$AMANE_CACHE/Cargo.toml" && -f "$AMANE_CACHE/Cargo.lock" ]]; then
+    if cmp -s "$AMANE_SRC/Cargo.toml" "$AMANE_CACHE/Cargo.toml" &&
+       cmp -s "$AMANE_SRC/Cargo.lock" "$AMANE_CACHE/Cargo.lock" &&
+       diff -qr "$AMANE_SRC/src" "$AMANE_CACHE/src" >/dev/null; then
+        CACHE_MATCH=1
     fi
+fi
+
+if [[ -x "$AMANE_BIN" && -f "$AMANE_MARKER" && "$(<"$AMANE_MARKER")" == "$AMANE_LIBRARY_HASH" ]]; then
+    skip "Biblioteca Amane já corresponde à branch dev atual."
+elif [[ -x "$AMANE_BIN" && "$CACHE_MATCH" -eq 1 ]]; then
+    printf '%s\n' "$AMANE_LIBRARY_HASH" > "$AMANE_MARKER"
+    skip "CLI Amane já contém exatamente o código da branch dev atual."
+else
+    say "Compilando Amane somente porque a biblioteca mudou ou não pôde ser verificada"
+    (
+        cd "$AMANE_SRC"
+        cargo install --path cli --locked --force
+    )
+    [[ -x "$AMANE_BIN" ]] || die "Binário Amane não encontrado após a compilação."
+    printf '%s\n' "$AMANE_LIBRARY_HASH" > "$AMANE_MARKER"
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
@@ -270,7 +280,12 @@ else
 fi
 
 SUZUHA_COMMIT="$(git -C "$SUZUHA_SRC" rev-parse HEAD)"
-BUILD_FINGERPRINT="$SUZUHA_COMMIT:$WALLBASH_PATCH_VERSION:$AMANE_COMMIT"
+SUZUHA_SOURCE_HASH="$(
+    git -C "$SUZUHA_SRC" rev-parse HEAD:src HEAD:shaders HEAD:cava.conf |
+        sha256sum | cut -d' ' -f1
+)"
+PATCH_HASH="$(sha256sum "$SCRIPT_DIR/patches/suzuha-wallbash.py" | cut -d' ' -f1)"
+BUILD_FINGERPRINT="$SUZUHA_SOURCE_HASH:$PATCH_HASH:$WALLBASH_PATCH_VERSION:$AMANE_LIBRARY_HASH"
 BUILD_MARKER="$STATE_DIR/suzuha-build"
 NEEDS_BUILD=0
 if [[ ! -x "$AMANE_SHELL" || ! -f "$BUILD_MARKER" || "$(<"$BUILD_MARKER")" != "$BUILD_FINGERPRINT" ]]; then
@@ -292,38 +307,6 @@ if ((NEEDS_BUILD)); then
     TMP_SUZUHA=""
     printf '%s\n' "$SUZUHA_COMMIT:$WALLBASH_PATCH_VERSION" > "$AMANE_CONFIG/.my-rice-managed"
 
-    say "Configurando paleta dinâmica do Suzuha"
-    python3 - "$HOME/.local/state/amane/settings" <<'PY'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-updates = {
-    "scheme": "dynamic",
-    "color_mode": "auto",
-    "manual_accent": "false",
-    "follow_wallpaper": "true",
-}
-lines = path.read_text().splitlines() if path.exists() else []
-seen = set()
-result = []
-
-for line in lines:
-    key = line.split("=", 1)[0] if "=" in line else None
-    if key in updates:
-        result.append(f"{key}={updates[key]}")
-        seen.add(key)
-    else:
-        result.append(line)
-
-for key, value in updates.items():
-    if key not in seen:
-        result.append(f"{key}={value}")
-
-path.parent.mkdir(parents=True, exist_ok=True)
-path.write_text("\n".join(result).rstrip() + "\n")
-PY
-
     say "Compilando Suzuha (somente porque houve atualizacao/patch)"
     amane compile
     printf '%s\n' "$BUILD_FINGERPRINT" > "$BUILD_MARKER"
@@ -332,6 +315,39 @@ else
     skip "Suzuha e Amane não mudaram; compilação ignorada."
 fi
 
+# Keep the palette-following preferences enabled even when no build was needed.
+say "Verificando preferências de cores dinâmicas"
+say "Configurando paleta dinâmica do Suzuha"
+python3 - "$HOME/.local/state/amane/settings" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+updates = {
+"scheme": "dynamic",
+"color_mode": "auto",
+"manual_accent": "false",
+"follow_wallpaper": "true",
+}
+lines = path.read_text().splitlines() if path.exists() else []
+seen = set()
+result = []
+
+for line in lines:
+key = line.split("=", 1)[0] if "=" in line else None
+if key in updates:
+    result.append(f"{key}={updates[key]}")
+    seen.add(key)
+else:
+    result.append(line)
+
+for key, value in updates.items():
+if key not in seen:
+    result.append(f"{key}={value}")
+
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text("\n".join(result).rstrip() + "\n")
+PY
 say "Instalando sincronização Wallbash"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-colors.sh" "$HOME/.local/bin/wallbash-colors.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-sync.sh" "$HOME/.local/bin/wallbash-sync.sh"
