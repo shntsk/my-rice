@@ -563,6 +563,9 @@ rm -f "$KEYBINDS_TMP"
 
 # Install helpers referenced by the keybinds.
 install -Dm755 "$SCRIPT_DIR/scripts/cliphist.sh" "$HOME/.local/bin/cliphist.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/cliphist-watch.sh" "$HOME/.local/bin/cliphist-watch.sh"
+install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-cliphist.service" \\
+    "$HOME/.config/systemd/user/my-rice-cliphist.service"
 install -Dm755 "$SCRIPT_DIR/scripts/volumecontrol.sh" "$HOME/.local/bin/volumecontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brightnesscontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/keyboardswitch.sh" "$HOME/.local/bin/keyboardswitch.sh"
@@ -599,6 +602,8 @@ grep -Fq 'Mod+T hotkey-overlay-title="Open terminal: Kitty"' "$NIRI_KEYBINDS" ||
 grep -Fq 'Mod+F { maximize-column; }' "$NIRI_KEYBINDS" || die "Super+F não está configurado para maximizar/redimensionar a coluna."
 grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' "$NIRI_KEYBINDS" || die "Super+N não está configurado para abrir o Thunar."
 grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está configurado para fechar a janela."
+[[ -x "$HOME/.local/bin/cliphist-watch.sh" ]] || die "O watcher do histórico da área de transferência não foi instalado."
+[[ -f "$HOME/.config/systemd/user/my-rice-cliphist.service" ]] || die "O serviço cliphist não foi instalado."
 grep -Fq 'Mod+O repeat=false { toggle-overview; }' "$NIRI_KEYBINDS" || die "Super+O não está configurado para a Overview."
 grep -Fq 'QT_QPA_PLATFORMTHEME "kde"' "$NIRI_CONFIG" || die "A integração de cores KDE/KColorScheme não foi conectada ao Niri."
 grep -Fqx 'prefer-no-csd' "$NIRI_WINDOW_RULES" || die "A preferência sem decoração CSD não foi instalada."
@@ -641,6 +646,7 @@ fi
 
 say "Ativando sincronização automática do wallpaper"
 systemctl --user daemon-reload
+systemctl --user enable my-rice-cliphist.service
 systemctl --user enable --now my-rice-wallbash.service
 
 # Generate colors immediately if an existing Suzuha wallpaper is selected.
