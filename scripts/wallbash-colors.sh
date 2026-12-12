@@ -14,7 +14,7 @@ IMAGE="$(realpath -- "$1")"
 command -v magick >/dev/null 2>&1 || { echo "ImageMagick (magick) is required." >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { echo "python3 is required." >&2; exit 1; }
 
-OUTPUT_PREFIX="$2"
+OUTPUT_PREFIX="${2:-}"
 if [[ -z "$OUTPUT_PREFIX" ]]; then
     OUTPUT_PREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/my-rice/wallpaper"
 fi
