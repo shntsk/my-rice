@@ -28,7 +28,7 @@ jobs:
 
       - name: Check valid multiline Niri KDL flag blocks
         run: |
-          if grep -Eq 'focus-ring[[:space:]]*\\{[[:space:]]*off[[:space:]]*\\}' install.sh scripts/wallbash-sync.sh; then
+          if grep -Eq 'focus-ring[[:space:]]*[{][[:space:]]*off[[:space:]]*[}]' install.sh scripts/wallbash-sync.sh; then
             echo "Invalid one-line focus-ring KDL block found"
             exit 1
           fi
