@@ -52,6 +52,15 @@ sections = {
         ("AccentColor", fmt(accent)),
         ("shadeSortColumn", "true"),
     ],
+    # KDE uses the Header color set for titlebars, menubars and headerbars.
+    # Defining it explicitly prevents dark fallback text on the generated dark surfaces.
+    "Colors:Header": [
+        ("BackgroundNormal", fmt(surface)), ("BackgroundAlternate", fmt(alternate)),
+        ("ForegroundNormal", fmt(foreground)), ("ForegroundInactive", fmt(muted)),
+        ("ForegroundActive", fmt(foreground)), ("ForegroundLink", fmt(accent)),
+        ("ForegroundVisited", fmt(accent)), ("DecorationFocus", fmt(accent)),
+        ("DecorationHover", fmt(accent)),
+    ],
     "Colors:Window": [
         ("BackgroundNormal", fmt(background)), ("BackgroundAlternate", fmt(alternate)),
         ("ForegroundNormal", fmt(foreground)), ("ForegroundInactive", fmt(muted)),
