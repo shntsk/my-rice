@@ -73,7 +73,7 @@ The OSD stylesheet is generated from the current Wallbash accent and Light/Dark 
 
 The Secrets view only masks values in the UI; rsclip stores secret values directly in its SQLite database without encryption. Do not use it as a password manager for sensitive credentials.
 
-The dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
+SwayOSD applies audio changes through the PulseAudio interface provided by PipeWire-Pulse and adjusts backlight levels through `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
 
 The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
 
