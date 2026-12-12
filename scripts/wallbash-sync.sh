@@ -60,6 +60,22 @@ accent=#$dcol_pry4
 EOF
 mv -f "$PALETTE_TMP" "$PALETTE_FILE"
 
+# Publish the resolved Light/Dark mode through the desktop settings portal.
+# Telegram Desktop's Auto-Night Mode reads Qt's system color-scheme hint;
+# the XDG portal/GTK setting must therefore match Suzuha's resolved palette.
+if command -v gsettings >/dev/null 2>&1 && \
+   gsettings list-schemas | grep -qx 'org.gnome.desktop.interface' && \
+   gsettings list-keys org.gnome.desktop.interface | grep -qx 'color-scheme'; then
+    case "$dcol_mode" in
+        dark)  SYSTEM_COLOR_SCHEME="prefer-dark" ;;
+        light) SYSTEM_COLOR_SCHEME="prefer-light" ;;
+        *)     SYSTEM_COLOR_SCHEME="default" ;;
+    esac
+    if ! gsettings set org.gnome.desktop.interface color-scheme "$SYSTEM_COLOR_SCHEME"; then
+        printf '[wallbash] Could not publish system color-scheme for Qt applications.\\n' >&2
+    fi
+fi
+
 NIRI_TMP="${NIRI_THEME}.tmp"
 cat > "$NIRI_TMP" <<EOF
 // Generated from the current wallpaper and Amane color mode. Do not edit manually.
