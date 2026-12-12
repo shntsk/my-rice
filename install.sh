@@ -564,7 +564,7 @@ rm -f "$KEYBINDS_TMP"
 # Install helpers referenced by the keybinds.
 install -Dm755 "$SCRIPT_DIR/scripts/cliphist.sh" "$HOME/.local/bin/cliphist.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/cliphist-watch.sh" "$HOME/.local/bin/cliphist-watch.sh"
-install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-cliphist.service" \\
+install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-cliphist.service" \
     "$HOME/.config/systemd/user/my-rice-cliphist.service"
 install -Dm755 "$SCRIPT_DIR/scripts/volumecontrol.sh" "$HOME/.local/bin/volumecontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brightnesscontrol.sh"
