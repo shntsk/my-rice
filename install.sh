@@ -311,7 +311,7 @@ if ((NEEDS_BUILD)); then
     mkdir -p "$(dirname "$AMANE_CONFIG")"
     mv "$TMP_SUZUHA" "$AMANE_CONFIG"
     TMP_SUZUHA=""
-    printf '%s\n' "$SUZUHA_COMMIT:$WALLBASH_PATCH_VERSION" > "$AMANE_CONFIG/.my-rice-managed"
+    printf '%s\n' "$SUZUHA_SOURCE_HASH:$PATCH_HASH:$WALLBASH_PATCH_VERSION" > "$AMANE_CONFIG/.my-rice-managed"
 
     say "Compilando Suzuha (somente porque houve atualizacao/patch)"
     amane compile
@@ -479,7 +479,7 @@ ok "Niri config válida."
 
 say "Verificação final"
 printf 'GPU: %s\n' "$GPU_INFO"
-printf 'Amane commit: %s\n' "$AMANE_COMMIT"
+printf 'Amane library hash: %s\n' "$AMANE_LIBRARY_HASH"
 printf 'Suzuha commit: %s\n' "$SUZUHA_COMMIT"
 printf 'Niri theme: %s\n' "$NIRI_THEME"
 printf 'Suzuha config: %s\n' "$AMANE_CONFIG"
