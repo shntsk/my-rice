@@ -6,7 +6,7 @@ ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/rsclipd watch
+ExecStart=%h/.local/bin/rsclip-watch.sh
 Restart=on-failure
 RestartSec=2
 
