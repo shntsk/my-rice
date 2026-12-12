@@ -25,7 +25,8 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 
 | Key | Action |
 |---|---|
-| `Mod+Q` | Kitty terminal |
+| `Mod+T` | Kitty terminal |
+| `Mod+Q` | Close window |
 | `Mod+E` | Brave Browser |
 | `Mod+F` | Thunar |
 | `Mod+A` | Suzuha launcher |
@@ -71,6 +72,12 @@ The installer loads `config/niri/window-rules.kdl` as a dedicated Niri include, 
 - Kitty uses 85% opacity when unfocused and 95% when focused.
 - Brave uses 95% opacity and disables drawing its border with the background.
 - Thunar uses 90% opacity.
+
+## Icons and file manager sizing
+
+The icon theme follows the reference rice: `Tela-circle-dracula` is applied to GTK 3, GTK 4/libadwaita and Qt 6 through qt6ct. The installer preserves the selected Wallbash GTK color theme while changing only the icon theme.
+
+Thunar's icon view is reduced from its 100% default to 50%, and its sidebar/tree icons are set to 16 px. Toolbar icons use GTK's small-toolbar size. The Niri environment selects qt6ct so Qt applications use the same icon theme.
 
 Opacity and titlebar behavior depend on each application's Wayland support. Applications that ignore the no-CSD preference may still draw their own decorations.
 
