@@ -67,6 +67,12 @@ if [[ -x "$KDE_SYNC" ]]; then
         printf '[wallbash] KDE palette sync failed; Niri/GTK sync will continue.\n' >&2
 fi
 
+RSCLIP_SYNC="$HOME/.local/bin/wallbash-rsclip-sync.sh"
+if [[ -x "$RSCLIP_SYNC" ]]; then
+    "$RSCLIP_SYNC" "$dcol_mode" "$dcol_pry4" || \
+        printf '[wallbash] rsclip palette sync failed; Niri/GTK sync will continue.\n' >&2
+fi
+
 # Publish the resolved Light/Dark mode through the desktop settings portal.
 # Telegram Desktop's Auto-Night Mode reads Qt's system color-scheme hint;
 # the XDG portal/GTK setting must therefore match Suzuha's resolved palette.
