@@ -9,8 +9,8 @@ usage() {
 device=""
 while getopts ":oi" opt; do
     case "$opt" in
-        o) device="@DEFAULT_AUDIO_SINK@" ;;
-        i) device="@DEFAULT_AUDIO_SOURCE@" ;;
+        o) device="output" ;;
+        i) device="input" ;;
         *) usage ;;
     esac
 done
@@ -20,21 +20,14 @@ shift "$((OPTIND - 1))"
 action="$1"
 step="${2:-5}"
 
+[[ "$step" =~ ^[0-9]+$ ]] || usage
+(( step > 0 && step <= 100 )) || usage
+
 case "$action" in
-    i) wpctl set-volume "$device" "${step}%+" -l 1.0 ;;
-    d) wpctl set-volume "$device" "${step}%-" ;;
-    m) wpctl set-mute "$device" toggle ;;
+    i) change="+$step" ;;
+    d) change="-$step" ;;
+    m) change="mute-toggle" ;;
     *) usage ;;
 esac
 
-state="$(wpctl get-volume "$device" 2>/dev/null || true)"
-percent="$(awk '{printf "%d", $2 * 100}' <<<"$state")"
-[[ -n "$percent" ]] || percent=0
-
-if [[ "$state" == *"[MUTED]"* ]]; then
-    notify-send -a "my-rice-volume" -t 900 -h int:value:0 "Muted" "$device"
-else
-    label="Output volume"
-    [[ "$device" == "@DEFAULT_AUDIO_SOURCE@" ]] && label="Microphone volume"
-    notify-send -a "my-rice-volume" -t 900 -h "int:value:$percent" "$label" "$percent%"
-fi
+exec swayosd-client "--${device}-volume" "$change" --max-volume 100

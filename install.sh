@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CachyOS Minimal -> Niri + Ly + Amane(dev) + Suzuha + rsclip + Wallbash + Intel graphics + paru + Brave
+# CachyOS Minimal -> Niri + Ly + Amane(dev) + Suzuha + rsclip + SwayOSD + Wallbash + Intel graphics + paru + Brave
 # Run from a TTY as your regular user: bash install.sh
 
 set -Eeuo pipefail
@@ -125,7 +125,7 @@ PACKAGES=(
     mesa vulkan-intel intel-media-driver libva-utils linux-firmware
     wayland libxkbcommon fontconfig freetype2 expat
     vulkan-icd-loader libpulse pam
-    pipewire pipewire-audio pipewire-pulse wireplumber pavucontrol
+    pipewire pipewire-audio pipewire-pulse wireplumber pavucontrol swayosd
     networkmanager bluez bluez-utils
     xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
     xdg-utils xdg-user-dirs
@@ -484,6 +484,7 @@ install -Dm755 "$SCRIPT_DIR/scripts/wallbash-colors.sh" "$HOME/.local/bin/wallba
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-sync.sh" "$HOME/.local/bin/wallbash-sync.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-kde-sync.sh" "$HOME/.local/bin/wallbash-kde-sync.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-rsclip-sync.sh" "$HOME/.local/bin/wallbash-rsclip-sync.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/wallbash-swayosd-sync.sh" "$HOME/.local/bin/wallbash-swayosd-sync.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-watch.sh" "$HOME/.local/bin/wallbash-watch.sh"
 install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-wallbash.service" \
     "$HOME/.config/systemd/user/my-rice-wallbash.service"
@@ -579,6 +580,32 @@ install -Dm644 "$SCRIPT_DIR/systemd/user/rsclipd.service" \
 install -Dm644 "$SCRIPT_DIR/systemd/user/rsclip-ui.service" \
     "$HOME/.config/systemd/user/rsclip-ui.service"
 
+say "Configurando SwayOSD"
+SWAYOSD_CONFIG_DIR="$HOME/.config/swayosd"
+mkdir -p "$SWAYOSD_CONFIG_DIR" "$HOME/.config/systemd/user"
+
+if [[ ! -e "$STATE_DIR/swayosd-style-backed-up" ]]; then
+    if [[ -e "$SWAYOSD_CONFIG_DIR/style.css" || -L "$SWAYOSD_CONFIG_DIR/style.css" ]]; then
+        backup_path "$SWAYOSD_CONFIG_DIR/style.css"
+    fi
+    touch "$STATE_DIR/swayosd-style-backed-up"
+fi
+install -Dm644 "$SCRIPT_DIR/config/swayosd/style.css" "$SWAYOSD_CONFIG_DIR/style.css"
+
+if [[ ! -e "$SWAYOSD_CONFIG_DIR/config.toml" ]]; then
+    install -Dm644 "$SCRIPT_DIR/config/swayosd/config.toml" "$SWAYOSD_CONFIG_DIR/config.toml"
+else
+    skip "Configuração existente do SwayOSD preservada."
+fi
+
+if [[ ! -e "$STATE_DIR/swayosd-service-backed-up" ]]; then
+    if [[ -e "$HOME/.config/systemd/user/swayosd.service" ]]; then
+        backup_path "$HOME/.config/systemd/user/swayosd.service"
+    fi
+    touch "$STATE_DIR/swayosd-service-backed-up"
+fi
+install -Dm644 "$SCRIPT_DIR/systemd/user/swayosd.service" "$HOME/.config/systemd/user/swayosd.service"
+
 mkdir -p "$HOME/.config/rsclip/themes"
 if [[ ! -e "$HOME/.config/rsclip/config.toml" ]]; then
     install -Dm644 "$SCRIPT_DIR/config/rsclip/config.toml" "$HOME/.config/rsclip/config.toml"
@@ -628,8 +655,11 @@ grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está c
 [[ -x "$HOME/.local/bin/rsclip" ]] || die "O binário rsclip não foi encontrado."
 [[ -x "$HOME/.local/bin/rsclipd" ]] || die "O binário rsclipd não foi encontrado."
 [[ -x "$HOME/.local/bin/rsclip-watch.sh" ]] || die "O watcher inicial do rsclip não foi instalado."
+command -v swayosd-client >/dev/null 2>&1 || die "swayosd-client não foi instalado."
+[[ -x "$HOME/.local/bin/wallbash-swayosd-sync.sh" ]] || die "O sincronizador de tema do SwayOSD não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclipd.service" ]] || die "O serviço rsclipd não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclip-ui.service" ]] || die "O serviço visual do rsclip não foi instalado."
+[[ -f "$HOME/.config/systemd/user/swayosd.service" ]] || die "O serviço SwayOSD não foi instalado."
 grep -Fq 'Mod+V hotkey-overlay-title="Clipboard history"' "$NIRI_KEYBINDS" || die "Super+V não está configurado para o histórico do rsclip."
 grep -Fq "spawn \"$HOME/.local/bin/rsclipd\" \"toggle\"" "$NIRI_KEYBINDS" || die "Super+V não está conectado ao rsclipd v$RSCLIP_VERSION."
 grep -Fq 'Mod+O repeat=false { toggle-overview; }' "$NIRI_KEYBINDS" || die "Super+O não está configurado para a Overview."
@@ -675,6 +705,7 @@ fi
 say "Ativando sincronização automática do wallpaper"
 systemctl --user daemon-reload
 systemctl --user enable rsclipd.service rsclip-ui.service
+systemctl --user enable swayosd.service
 systemctl --user enable --now my-rice-wallbash.service
 
 # Generate colors immediately if an existing Suzuha wallpaper is selected.

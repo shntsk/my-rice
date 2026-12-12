@@ -1,0 +1,14 @@
+[Unit]
+Description=SwayOSD volume and brightness on-screen display
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/swayosd-server --style %h/.config/swayosd/style.css
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

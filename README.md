@@ -1,6 +1,6 @@
 # my-rice
 
-CachyOS Minimal setup with Niri, Ly, Amane, Suzuha and rsclip. The desktop shell is written in Rust (Amane); no QML, Quickshell, Waybar or SDDM is required.
+CachyOS Minimal setup with Niri, Ly, Amane, Suzuha, rsclip and SwayOSD. The desktop shell is written in Rust (Amane); no QML, Quickshell, Waybar or SDDM is required.
 
 ## Install
 
@@ -15,7 +15,7 @@ chmod +x install.sh
 
 The installer requests sudo once and refreshes the sudo ticket during the installation.
 
-It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, NetworkManager, Bluetooth, Ly, Niri, `paru`, rsclip v0.1.26 built from its upstream release tag, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
+It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, SwayOSD, NetworkManager, Bluetooth, Ly, Niri, `paru`, rsclip v0.1.26 built from its upstream release tag, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
 
 Existing files replaced by the installer are backed up under `~/.local/share/my-rice-backup/`. The Niri migration keeps your other compositor settings but replaces the root `binds {}` block with the managed keybind include.
 
@@ -65,9 +65,15 @@ The installer disables the old `my-rice-cliphist.service`, removes its helper sc
 
 The rsclip configuration is installed at `~/.config/rsclip/config.toml`. Wallbash regenerates the included `themes/my-rice-wallbash.toml` whenever the wallpaper or Light/Dark mode changes; rsclip reloads the theme without restarting the daemon. Existing rsclip configuration files are preserved.
 
+## Volume and brightness OSD
+
+The dedicated XF86 audio and brightness keys use SwayOSD instead of creating desktop notifications. The resident `swayosd-server` keeps one layer-shell OSD on screen and updates its icon, percentage and progress bar as the value changes. Output volume is capped at 100%; microphone mute uses the same OSD.
+
+The OSD stylesheet is generated from the current Wallbash accent and Light/Dark mode. Wallpaper or color-mode changes regenerate `~/.config/swayosd/style.css` and restart the server only when it is already running. The fallback stylesheet uses the active GTK theme colors until the first wallpaper palette is available. The installer preserves an existing SwayOSD config file and backs up an existing stylesheet before replacing it with the managed theme.
+
 The Secrets view only masks values in the UI; rsclip stores secret values directly in its SQLite database without encryption. Do not use it as a password manager for sensitive credentials.
 
-The dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
+SwayOSD applies audio changes through the PulseAudio interface provided by PipeWire-Pulse and adjusts backlight levels through `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
 
 The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
 
@@ -163,3 +169,6 @@ The GitHub Actions workflow checks Bash/Python syntax, Niri config migration, pa
 | Clipboard database | `~/.local/state/rsclip/rsclip.db` |
 | Clipboard config | `~/.config/rsclip/config.toml` |
 | rsclip binaries | `~/.local/bin/rsclip` and `~/.local/bin/rsclipd` |
+| Volume/brightness OSD | `swayosd.service` |
+| SwayOSD stylesheet | `~/.config/swayosd/style.css` |
+| Wallbash OSD theme sync | `~/.local/bin/wallbash-swayosd-sync.sh` |
