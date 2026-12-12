@@ -22,9 +22,16 @@ jobs:
           bash -n scripts/wallbash-colors.sh
           bash -n scripts/wallbash-sync.sh
           bash -n scripts/wallbash-watch.sh
+          bash -n scripts/cliphist.sh
+          bash -n scripts/volumecontrol.sh
+          bash -n scripts/brightnesscontrol.sh
+          bash -n scripts/keyboardswitch.sh
+          bash -n scripts/session-init.sh
 
       - name: Check Python syntax
-        run: python3 -m py_compile patches/suzuha-wallbash.py
+        run: |
+          python3 -m py_compile patches/suzuha-wallbash.py
+          python3 -m py_compile scripts/apply-niri-config.py
 
       - name: Check valid multiline Niri KDL flag blocks
         run: |
@@ -35,6 +42,32 @@ jobs:
           grep -A2 -F 'focus-ring {' install.sh | grep -q 'off'
           grep -A2 -F 'focus-ring {' scripts/wallbash-sync.sh | grep -q 'off'
 
+      - name: Test safe Niri config migration
+        run: |
+          cat > "$RUNNER_TEMP/niri-config.kdl" <<'EOF'
+          layout {
+              gaps 8
+          }
+          binds {
+              Mod+Q { spawn "kitty"; }
+              Mod+BracketLeft { consume-or-expel-window-left; }
+          }
+          window-rule {
+              match app-id="example"
+              default-column-width { proportion 0.5; }
+          }
+          EOF
+          python3 scripts/apply-niri-config.py "$RUNNER_TEMP/niri-config.kdl" /home/test/.cargo/bin/amane
+          grep -q 'gaps 8' "$RUNNER_TEMP/niri-config.kdl"
+          grep -q 'window-rule {' "$RUNNER_TEMP/niri-config.kdl"
+          grep -q 'include "wallbash.kdl"' "$RUNNER_TEMP/niri-config.kdl"
+          grep -q 'include "keybinds.kdl"' "$RUNNER_TEMP/niri-config.kdl"
+          grep -q 'spawn-at-startup "/home/test/.cargo/bin/amane" "run"' "$RUNNER_TEMP/niri-config.kdl"
+          if grep -q '^binds {' "$RUNNER_TEMP/niri-config.kdl"; then
+            echo "Root binds block was not migrated"
+            exit 1
+          fi
+
       - name: Apply the Suzuha patch twice
         run: |
           git clone --depth 1 https://github.com/MystiaFin/suzuha.git "$RUNNER_TEMP/suzuha"
@@ -42,6 +75,7 @@ jobs:
           python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
           grep -q 'MY-RICE WALLBASH PALETTE INTEGRATION' "$RUNNER_TEMP/suzuha/src/theme.rs"
           grep -q '.ipc("wallbash", wallbash_updated)' "$RUNNER_TEMP/suzuha/src/main.rs"
+          grep -q '.ipc("power", my_rice_power_ipc)' "$RUNNER_TEMP/suzuha/src/main.rs"
 
       - name: Install Amane native build dependencies
         run: |
