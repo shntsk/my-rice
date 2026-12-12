@@ -64,6 +64,65 @@ def remove_named_blocks(text: str, name: str) -> str:
             raise SystemExit(f"Unclosed {name} block in Niri config")
 
 
+def ensure_environment_variable(text: str, name: str, value: str) -> str:
+    """Add or replace one root-level Niri environment assignment."""
+    match = re.search(r"(?m)^([ \\t]*)environment[ \\t]*\\{", text)
+    assignment = f'{name} "{value}"'
+    if match is None:
+        return f'environment {{\\n    {assignment}\\n}}\\n\\n' + text
+
+    opening = text.find("{", match.start(), match.end())
+    depth = 0
+    state = "normal"
+    escaped = False
+    index = opening
+    while index < len(text):
+        char = text[index]
+        nxt = text[index + 1] if index + 1 < len(text) else ""
+        if state == "line-comment":
+            if char == "\\n":
+                state = "normal"
+        elif state == "block-comment":
+            if char == "*" and nxt == "/":
+                state = "normal"
+                index += 1
+        elif state == "quoted":
+            if escaped:
+                escaped = False
+            elif char == "\\\\":
+                escaped = True
+            elif char == '"':
+                state = "normal"
+        else:
+            if char == "/" and nxt == "/":
+                state = "line-comment"
+                index += 1
+            elif char == "/" and nxt == "*":
+                state = "block-comment"
+                index += 1
+            elif char == '"':
+                state = "quoted"
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    closing = index
+                    break
+        index += 1
+    else:
+        raise SystemExit("Unclosed environment block in Niri config")
+
+    block = text[opening + 1:closing]
+    key_pattern = re.compile(rf"(?m)^([ \\t]*){re.escape(name)}[ \\t]+.*$")
+    existing = key_pattern.search(block)
+    if existing:
+        block = block[:existing.start()] + f'    {assignment}' + block[existing.end():]
+    else:
+        block = block.rstrip() + f'\\n    {assignment}\\n'
+    return text[:opening + 1] + block + text[closing:]
+
+
 def main() -> None:
     if len(sys.argv) == 3 and sys.argv[1] == "--strip-binds":
         config = Path(sys.argv[2])
@@ -82,6 +141,7 @@ def main() -> None:
 
     text = config.read_text()
     text = remove_named_blocks(text, "binds")
+    text = ensure_environment_variable(text, "QT_QPA_PLATFORMTHEME", "qt6ct")
 
     # Remove legacy Amane startup entries before adding the canonical absolute path.
     text = re.sub(
