@@ -26,95 +26,14 @@ jobs:
       - name: Check Python syntax
         run: python3 -m py_compile patches/suzuha-wallbash.py
 
-      - name: Reject invalid one-line KDL flag blocks
+      - name: Check valid multiline Niri KDL flag blocks
         run: |
-          ! grep -Eq 'focus-ring[[:space:]]*\\{[[:space:]]*off[[:space:]]*\\}' install.sh scripts/wallbash-sync.sh
-          grep -Fq 
-      - name: Apply the Suzuha patch twice
-        run: |
-          git clone --depth 1 https://github.com/MystiaFin/suzuha.git "$RUNNER_TEMP/suzuha"
-          python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
-          python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
-          grep -q 'MY-RICE WALLBASH PALETTE INTEGRATION' "$RUNNER_TEMP/suzuha/src/theme.rs"
-          grep -q '.ipc("wallbash", wallbash_updated)' "$RUNNER_TEMP/suzuha/src/main.rs"
-
-      - name: Install Amane native build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential pkg-config libwayland-dev libxkbcommon-dev \
-            libfontconfig1-dev libfreetype-dev libexpat1-dev \
-            libvulkan-dev libpulse-dev libpam0g-dev
-
-      - name: Set up stable Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Compile patched Suzuha against Amane dev
-        run: |
-          git clone --depth 1 --branch dev https://github.com/MystiaFin/amane.git "$RUNNER_TEMP/amane"
-          mkdir -p "$RUNNER_TEMP/shell-check"
-          cp -a "$RUNNER_TEMP/suzuha/src" "$RUNNER_TEMP/shell-check/src"
-          cat > "$RUNNER_TEMP/shell-check/Cargo.toml" <<EOF
-          [package]
-          name = "suzuha-ci-check"
-          version = "0.1.0"
-          edition = "2024"
-
-          [[bin]]
-          name = "suzuha-ci-check"
-          path = "$RUNNER_TEMP/shell-check/src/main.rs"
-
-          [dependencies]
-          amane = { path = "$RUNNER_TEMP/amane" }
-
-          [workspace]
-          EOF
-          cargo check --manifest-path "$RUNNER_TEMP/shell-check/Cargo.toml"
-
-focus-ring {\n        off\n    }' install.sh
-          grep -Fq 
-      - name: Apply the Suzuha patch twice
-        run: |
-          git clone --depth 1 https://github.com/MystiaFin/suzuha.git "$RUNNER_TEMP/suzuha"
-          python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
-          python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
-          grep -q 'MY-RICE WALLBASH PALETTE INTEGRATION' "$RUNNER_TEMP/suzuha/src/theme.rs"
-          grep -q '.ipc("wallbash", wallbash_updated)' "$RUNNER_TEMP/suzuha/src/main.rs"
-
-      - name: Install Amane native build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential pkg-config libwayland-dev libxkbcommon-dev \
-            libfontconfig1-dev libfreetype-dev libexpat1-dev \
-            libvulkan-dev libpulse-dev libpam0g-dev
-
-      - name: Set up stable Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Compile patched Suzuha against Amane dev
-        run: |
-          git clone --depth 1 --branch dev https://github.com/MystiaFin/amane.git "$RUNNER_TEMP/amane"
-          mkdir -p "$RUNNER_TEMP/shell-check"
-          cp -a "$RUNNER_TEMP/suzuha/src" "$RUNNER_TEMP/shell-check/src"
-          cat > "$RUNNER_TEMP/shell-check/Cargo.toml" <<EOF
-          [package]
-          name = "suzuha-ci-check"
-          version = "0.1.0"
-          edition = "2024"
-
-          [[bin]]
-          name = "suzuha-ci-check"
-          path = "$RUNNER_TEMP/shell-check/src/main.rs"
-
-          [dependencies]
-          amane = { path = "$RUNNER_TEMP/amane" }
-
-          [workspace]
-          EOF
-          cargo check --manifest-path "$RUNNER_TEMP/shell-check/Cargo.toml"
-
-focus-ring {\n        off\n    }' scripts/wallbash-sync.sh
+          if grep -Eq 'focus-ring[[:space:]]*\\{[[:space:]]*off[[:space:]]*\\}' install.sh scripts/wallbash-sync.sh; then
+            echo "Invalid one-line focus-ring KDL block found"
+            exit 1
+          fi
+          grep -A2 -F 'focus-ring {' install.sh | grep -q 'off'
+          grep -A2 -F 'focus-ring {' scripts/wallbash-sync.sh | grep -q 'off'
 
       - name: Apply the Suzuha patch twice
         run: |
@@ -156,4 +75,3 @@ focus-ring {\n        off\n    }' scripts/wallbash-sync.sh
           [workspace]
           EOF
           cargo check --manifest-path "$RUNNER_TEMP/shell-check/Cargo.toml"
-
