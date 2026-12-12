@@ -10,6 +10,7 @@ PALETTE_FILE="$STATE_DIR/wallbash-palette"
 NIRI_DIR="$HOME/.config/niri"
 NIRI_THEME="$NIRI_DIR/wallbash.kdl"
 CACHE_PREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/my-rice/wallpaper"
+AMANE_BIN="$HOME/.cargo/bin/amane"
 
 WALLPAPER="${1:-}"
 if [[ -z "$WALLPAPER" ]]; then
@@ -76,11 +77,11 @@ overview {
 
 // Suzuha controls are loaded as an include, so they also work with an existing Niri config.
 binds {
-    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
-    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Shift+C { spawn "amane" "ipc" "call" "control" "toggle"; }
-    Mod+Ctrl+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
-    Mod+Ctrl+Alt+L { spawn "amane" "ipc" "call" "lock"; }
+    Mod+Space { spawn "$AMANE_BIN" "ipc" "call" "launcher" "toggle"; }
+    Mod+Shift+W { spawn "$AMANE_BIN" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+Shift+C { spawn "$AMANE_BIN" "ipc" "call" "control" "toggle"; }
+    Mod+Ctrl+Alt+U { spawn "$AMANE_BIN" "ipc" "call" "utility" "toggle"; }
+    Mod+Ctrl+Alt+L { spawn "$AMANE_BIN" "ipc" "call" "lock"; }
 }
 
 // Suzuha's background layer must be part of Niri's Overview backdrop.
@@ -92,8 +93,8 @@ EOF
 mv -f "$NIRI_TMP" "$NIRI_THEME"
 
 # Amane redraws its windows after an IPC call. The patched Suzuha handler is a no-op.
-if command -v amane >/dev/null 2>&1; then
-    amane ipc call wallbash >/dev/null 2>&1 || true
+if [[ -x "$AMANE_BIN" ]]; then
+    "$AMANE_BIN" ipc call wallbash >/dev/null 2>&1 || true
 fi
 
 printf '[wallbash] Applied %s palette to Niri and Suzuha.\n' "$WALLPAPER"
