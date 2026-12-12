@@ -281,8 +281,19 @@ fi
 if [[ -x "$AMANE_BIN" && -f "$AMANE_MARKER" && "$(<"$AMANE_MARKER")" == "$AMANE_BUILD_HASH" ]]; then
     skip "Amane CLI e biblioteca já correspondem ao código atual."
 elif [[ -x "$AMANE_BIN" && ! -f "$AMANE_MARKER" && "$CACHE_MATCH" -eq 1 ]]; then
-    printf '%s\n' "$AMANE_BUILD_HASH" > "$AMANE_MARKER"
-    skip "CLI Amane existente já contém a biblioteca dev atual; fingerprint inicial gravado."
+    CLI_SOURCE_TIME="$(git -C "$AMANE_SRC" log -1 --format=%ct HEAD -- cli Cargo.toml Cargo.lock)"
+    BIN_TIME="$(stat -c %Y "$AMANE_BIN")"
+    if ((BIN_TIME >= CLI_SOURCE_TIME)); then
+        printf '%s\n' "$AMANE_BUILD_HASH" > "$AMANE_MARKER"
+        skip "CLI Amane existente já é posterior ao código dev atual; fingerprint inicial gravado."
+    else
+        say "CLI Amane é anterior ao código atual; recompilando uma vez."
+        (
+            cd "$AMANE_SRC"
+            cargo install --path cli --locked --force
+        )
+        printf '%s\n' "$AMANE_BUILD_HASH" > "$AMANE_MARKER"
+    fi
 else
     say "Compilando Amane porque o CLI/biblioteca mudou ou não pôde ser verificado"
     (
@@ -491,9 +502,10 @@ text = re.sub(
 path.write_text(text)
 PY
 
-# Install the exact keybind set from the reference rice, remapped to Amane IPC.
-install -Dm644 "$SCRIPT_DIR/config/niri/keybinds.kdl" "$NIRI_KEYBINDS"
-python3 - "$NIRI_KEYBINDS" "$AMANE_BIN" "$HOME" <<'PY'
+# Render managed keybinds to a temporary file, then preserve any local edits in backup.
+KEYBINDS_TMP="$(mktemp)"
+cp "$SCRIPT_DIR/config/niri/keybinds.kdl" "$KEYBINDS_TMP"
+python3 - "$KEYBINDS_TMP" "$AMANE_BIN" "$HOME" <<'PY'
 from pathlib import Path
 import sys
 
@@ -503,6 +515,18 @@ text = text.replace("@AMANE_BIN@", sys.argv[2])
 text = text.replace("@HOME@", sys.argv[3])
 path.write_text(text)
 PY
+KEYBINDS_HASH="$(sha256sum "$KEYBINDS_TMP" | cut -d' ' -f1)"
+KEYBINDS_MARKER="$STATE_DIR/keybinds.sha256"
+if [[ -e "$NIRI_KEYBINDS" ]]; then
+    CURRENT_KEYBINDS_HASH="$(sha256sum "$NIRI_KEYBINDS" | cut -d' ' -f1)"
+    PREVIOUS_KEYBINDS_HASH="$(cat "$KEYBINDS_MARKER" 2>/dev/null || true)"
+    if [[ -z "$PREVIOUS_KEYBINDS_HASH" || "$CURRENT_KEYBINDS_HASH" != "$PREVIOUS_KEYBINDS_HASH" ]]; then
+        backup_path "$NIRI_KEYBINDS"
+    fi
+fi
+install -Dm644 "$KEYBINDS_TMP" "$NIRI_KEYBINDS"
+printf '%s\n' "$KEYBINDS_HASH" > "$KEYBINDS_MARKER"
+rm -f "$KEYBINDS_TMP"
 
 # Install helpers referenced by the keybinds.
 install -Dm755 "$SCRIPT_DIR/scripts/cliphist.sh" "$HOME/.local/bin/cliphist.sh"
@@ -511,12 +535,20 @@ install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brig
 install -Dm755 "$SCRIPT_DIR/scripts/keyboardswitch.sh" "$HOME/.local/bin/keyboardswitch.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/session-init.sh" "$HOME/.local/bin/my-rice-session-init.sh"
 
-if [[ ! -f "$NIRI_CONFIG" ]]; then
+if [[ -f "$NIRI_CONFIG" ]]; then
+    if [[ ! -f "$STATE_DIR/niri-config-original-backed-up" ]]; then
+        backup_path "$NIRI_CONFIG"
+        touch "$STATE_DIR/niri-config-original-backed-up"
+    fi
+else
     cat > "$NIRI_CONFIG" <<'EOF_NIRI'
 // my-rice: CachyOS + Niri + Amane/Suzuha
 EOF_NIRI
+    touch "$STATE_DIR/niri-config-original-backed-up"
 fi
 
+# Drop the old IPC binds that previous versions placed inside wallbash.kdl.
+python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" --strip-binds "$NIRI_THEME"
 python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" "$NIRI_CONFIG" "$AMANE_BIN"
 
 say "Configurando portal do desktop"
