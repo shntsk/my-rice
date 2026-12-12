@@ -141,7 +141,7 @@ def main() -> None:
 
     text = config.read_text()
     text = remove_named_blocks(text, "binds")
-    text = ensure_environment_variable(text, "QT_QPA_PLATFORMTHEME", "qt6ct")
+    text = ensure_environment_variable(text, "QT_QPA_PLATFORMTHEME", "kde")
 
     # Remove legacy Amane startup entries before adding the canonical absolute path.
     text = re.sub(
