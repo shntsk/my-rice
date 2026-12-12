@@ -27,6 +27,7 @@ jobs:
           bash -n scripts/brightnesscontrol.sh
           bash -n scripts/keyboardswitch.sh
           bash -n scripts/session-init.sh
+          bash -n scripts/apply-icon-theme.sh
 
       - name: Check Python syntax
         run: |
@@ -62,6 +63,7 @@ jobs:
           grep -q 'window-rule {' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'include "wallbash.kdl"' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'include "keybinds.kdl"' "$RUNNER_TEMP/niri-config.kdl"
+          grep -q 'QT_QPA_PLATFORMTHEME "qt6ct"' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'spawn-at-startup "/home/test/.cargo/bin/amane" "run"' "$RUNNER_TEMP/niri-config.kdl"
           if grep -q '^binds {' "$RUNNER_TEMP/niri-config.kdl"; then
             echo "Root binds block was not migrated"
