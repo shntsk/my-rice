@@ -266,6 +266,13 @@ binds {
     XF86MonBrightnessDown { spawn "brightnessctl" "set" "5%-"; }
     Print { spawn "sh" "-c" "grim -g \"\$(slurp)\" - | wl-copy"; }
 }
+
+// Suzuha's wallpaper uses the background layer with namespace "wallpaper".
+// Niri needs this rule to render it in the Overview backdrop.
+layer-rule {
+    match namespace="^wallpaper$"
+    place-within-backdrop true
+}
 EOF_NIRI
 
 if ! niri validate; then
