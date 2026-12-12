@@ -66,10 +66,10 @@ def remove_named_blocks(text: str, name: str) -> str:
 
 def ensure_environment_variable(text: str, name: str, value: str) -> str:
     """Add or replace one root-level Niri environment assignment."""
-    match = re.search(r"(?m)^([ \\t]*)environment[ \\t]*\\{", text)
+    match = re.search(r'(?m)^([ \t]*)environment[ \t]*\{', text)
     assignment = f'{name} "{value}"'
     if match is None:
-        return f'environment {{\\n    {assignment}\\n}}\\n\\n' + text
+        return f'environment {{\n    {assignment}\n}}\n\n' + text
 
     opening = text.find("{", match.start(), match.end())
     depth = 0
@@ -80,7 +80,7 @@ def ensure_environment_variable(text: str, name: str, value: str) -> str:
         char = text[index]
         nxt = text[index + 1] if index + 1 < len(text) else ""
         if state == "line-comment":
-            if char == "\\n":
+            if char == "\n":
                 state = "normal"
         elif state == "block-comment":
             if char == "*" and nxt == "/":
@@ -89,7 +89,7 @@ def ensure_environment_variable(text: str, name: str, value: str) -> str:
         elif state == "quoted":
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
             elif char == '"':
                 state = "normal"
@@ -114,12 +114,12 @@ def ensure_environment_variable(text: str, name: str, value: str) -> str:
         raise SystemExit("Unclosed environment block in Niri config")
 
     block = text[opening + 1:closing]
-    key_pattern = re.compile(rf"(?m)^([ \\t]*){re.escape(name)}[ \\t]+.*$")
+    key_pattern = re.compile(rf'(?m)^([ \t]*){re.escape(name)}[ \t]+.*$')
     existing = key_pattern.search(block)
     if existing:
         block = block[:existing.start()] + f'    {assignment}' + block[existing.end():]
     else:
-        block = block.rstrip() + f'\\n    {assignment}\\n'
+        block = block.rstrip() + f'\n    {assignment}\n'
     return text[:opening + 1] + block + text[closing:]
 
 
