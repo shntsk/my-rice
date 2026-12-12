@@ -12,4 +12,5 @@ if [[ -x "$HOME/.local/bin/my-rice-icon-theme.sh" ]]; then
 fi
 
 systemctl --user restart my-rice-wallbash.service 2>/dev/null || true
+systemctl --user restart my-rice-cliphist.service 2>/dev/null || true
 "$HOME/.local/bin/wallbash-sync.sh" >/dev/null 2>&1 || true
