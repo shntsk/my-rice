@@ -17,3 +17,8 @@ if ! systemctl --user start rsclipd.service rsclip-ui.service; then
     systemctl --user --no-pager --full status rsclipd.service rsclip-ui.service >&2 || true
 fi
 "$HOME/.local/bin/wallbash-sync.sh" >/dev/null 2>&1 || true
+
+if ! systemctl --user start swayosd.service; then
+    printf '[swayosd] Não foi possível iniciar o OSD. Estado atual:\n' >&2
+    systemctl --user --no-pager --full status swayosd.service >&2 || true
+fi
