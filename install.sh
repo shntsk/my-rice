@@ -374,7 +374,9 @@ if [[ ! -f "$NIRI_THEME" ]]; then
 // Fallback until Wallbash reads the first selected wallpaper.
 layout {
     background-color "transparent"
-    focus-ring { off }
+    focus-ring {
+        off
+    }
     border {
         on
         width 2
@@ -407,8 +409,16 @@ import sys
 path = Path(sys.argv[1])
 amane_bin = sys.argv[2]
 if path.exists():
+    import re
+
     text = path.read_text()
     text = text.replace('spawn "amane"', f'spawn "{amane_bin}"')
+    # Repair the invalid one-line KDL emitted by the previous installer version.
+    text = re.sub(
+        r"focus-ring\s*\{\s*off\s*\}",
+        "focus-ring {\n        off\n    }",
+        text,
+    )
     path.write_text(text)
 PY
 
