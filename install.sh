@@ -253,7 +253,12 @@ AMANE_LIBRARY_HASH="$(
     git -C "$AMANE_SRC" rev-parse HEAD:src HEAD:Cargo.toml HEAD:Cargo.lock |
         sha256sum | cut -d' ' -f1
 )"
-AMANE_MARKER="$STATE_DIR/amane-cli.library-hash"
+AMANE_CLI_HASH="$(
+    git -C "$AMANE_SRC" rev-parse HEAD:cli HEAD:Cargo.toml HEAD:Cargo.lock |
+        sha256sum | cut -d' ' -f1
+)"
+AMANE_BUILD_HASH="$AMANE_LIBRARY_HASH:$AMANE_CLI_HASH"
+AMANE_MARKER="$STATE_DIR/amane-cli.build-hash"
 AMANE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/amane/library"
 CACHE_MATCH=0
 
@@ -273,19 +278,19 @@ if [[ -d "$AMANE_CACHE/src" && -f "$AMANE_CACHE/Cargo.toml" && -f "$AMANE_CACHE/
     fi
 fi
 
-if [[ -x "$AMANE_BIN" && -f "$AMANE_MARKER" && "$(<"$AMANE_MARKER")" == "$AMANE_LIBRARY_HASH" ]]; then
-    skip "Biblioteca Amane já corresponde à branch dev atual."
-elif [[ -x "$AMANE_BIN" && "$CACHE_MATCH" -eq 1 ]]; then
-    printf '%s\n' "$AMANE_LIBRARY_HASH" > "$AMANE_MARKER"
-    skip "CLI Amane já contém exatamente o código da branch dev atual."
+if [[ -x "$AMANE_BIN" && -f "$AMANE_MARKER" && "$(<"$AMANE_MARKER")" == "$AMANE_BUILD_HASH" ]]; then
+    skip "Amane CLI e biblioteca já correspondem ao código atual."
+elif [[ -x "$AMANE_BIN" && ! -f "$AMANE_MARKER" && "$CACHE_MATCH" -eq 1 ]]; then
+    printf '%s\n' "$AMANE_BUILD_HASH" > "$AMANE_MARKER"
+    skip "CLI Amane existente já contém a biblioteca dev atual; fingerprint inicial gravado."
 else
-    say "Compilando Amane somente porque a biblioteca mudou ou não pôde ser verificada"
+    say "Compilando Amane porque o CLI/biblioteca mudou ou não pôde ser verificado"
     (
         cd "$AMANE_SRC"
         cargo install --path cli --locked --force
     )
     [[ -x "$AMANE_BIN" ]] || die "Binário Amane não encontrado após a compilação."
-    printf '%s\n' "$AMANE_LIBRARY_HASH" > "$AMANE_MARKER"
+    printf '%s\n' "$AMANE_BUILD_HASH" > "$AMANE_MARKER"
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
@@ -321,7 +326,7 @@ fi
 
 SUZUHA_COMMIT="$(git -C "$SUZUHA_SRC" rev-parse HEAD)"
 SUZUHA_SOURCE_HASH="$(
-    git -C "$SUZUHA_SRC" rev-parse HEAD:src HEAD:shaders HEAD:cava.conf |
+    git -C "$SUZUHA_SRC" rev-parse HEAD:src HEAD:shaders HEAD:cava.conf HEAD:Cargo.toml HEAD:Cargo.lock |
         sha256sum | cut -d' ' -f1
 )"
 PATCH_HASH="$(sha256sum "$SCRIPT_DIR/patches/suzuha-wallbash.py" | cut -d' ' -f1)"
@@ -412,6 +417,7 @@ KITTY_COLORS="$HOME/.local/state/amane/terminal-colors-kitty.conf"
 mkdir -p "$(dirname "$KITTY_CONFIG")" "$(dirname "$KITTY_COLORS")"
 touch "$KITTY_COLORS"
 if [[ -e "$KITTY_CONFIG" && ! -f "$STATE_DIR/kitty-config-backed-up" ]]; then
+    mkdir -p "$BACKUP_ROOT"
     cp -a "$KITTY_CONFIG" "$BACKUP_ROOT/kitty.conf"
     touch "$STATE_DIR/kitty-config-backed-up"
 fi
@@ -441,8 +447,6 @@ install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-wallbash.service" \
     "$HOME/.config/systemd/user/my-rice-wallbash.service"
 
 mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.config/niri"
-
-mkdir -p "$HOME/.config/niri"
 
 if [[ ! -f "$NIRI_THEME" ]]; then
     cat > "$NIRI_THEME" <<'EOF_THEME'
@@ -554,7 +558,7 @@ ok "Niri config válida."
 
 say "Verificação final"
 printf 'GPU: %s\n' "$GPU_INFO"
-printf 'Amane library hash: %s\n' "$AMANE_LIBRARY_HASH"
+printf 'Amane build hash: %s\n' "$AMANE_BUILD_HASH"
 printf 'Suzuha commit: %s\n' "$SUZUHA_COMMIT"
 printf 'Niri theme: %s\n' "$NIRI_THEME"
 printf 'Suzuha config: %s\n' "$AMANE_CONFIG"
