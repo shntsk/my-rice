@@ -1,353 +1,35 @@
 #!/usr/bin/env bash
-# CachyOS Minimal -> Niri + Ly + Amane + Suzuha + Intel graphics + paru + Brave
-# Run as your normal user from a TTY: bash install.sh
-# Requests sudo once and refreshes the sudo timestamp during installation.
+# CachyOS Minimal -> Niri + Ly + Amane(dev) + Suzuha + Wallbash + Intel graphics + paru + Brave
+# Run from a TTY as your regular user: bash install.sh
 
 set -Eeuo pipefail
-IFS=
-readonly SUZUHA_REPO="https://github.com/MystiaFin/suzuha.git"
-readonly AMANE_REPO="https://github.com/MystiaFin/amane.git"
-readonly AMANE_BRANCH="dev" # Suzuha uses AudioApp from Amane dev.
-readonly STAMP="$(date +%Y%m%d-%H%M%S)"
-readonly BACKUP_ROOT="$HOME/.local/share/my-rice-backup/$STAMP"
-readonly SRC_ROOT="$HOME/src"
-readonly AMANE_SRC="$SRC_ROOT/amane"
-readonly AMANE_CONFIG="$HOME/.config/amane"
-readonly NIRI_CONFIG="$HOME/.config/niri/config.kdl"
-
-SUDO_KEEPALIVE_PID=""
-
-say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
-ok()   { printf '\033[1;32m[OK]\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m[AVISO]\033[0m %s\n' "$*" >&2; }
-die()  { printf '\033[1;31m[ERRO]\033[0m %s\n' "$*" >&2; exit 1; }
-
-cleanup() {
-    if [[ -n "$SUDO_KEEPALIVE_PID" ]]; then
-        kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
-        wait "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
-    fi
-}
-trap cleanup EXIT
-trap 'die "Falha na linha $LINENO. Consulte a mensagem acima."' ERR
-
-backup_path() {
-    local target="$1"
-    [[ -e "$target" || -L "$target" ]] || return 0
-    local rel="${target#"$HOME"/}"
-    mkdir -p "$BACKUP_ROOT/$(dirname "$rel")"
-    mv "$target" "$BACKUP_ROOT/$rel"
-    warn "Backup de $target salvo em $BACKUP_ROOT/$rel"
-}
-
-[[ "$(id -u)" -ne 0 ]] || die "Execute como usuario normal, nao como root."
-command -v pacman >/dev/null 2>&1 || die "pacman nao encontrado."
-[[ -r /etc/os-release ]] || die "Nao foi possivel identificar o sistema."
-# shellcheck disable=SC1091
-source /etc/os-release
-case "${ID:-}" in
-    cachyos|arch) ;;
-    *)
-        [[ " ${ID_LIKE:-} " == *" arch "* ]] || die "Este instalador requer CachyOS ou Arch Linux."
-        ;;
-esac
-
-cat <<'BANNER'
-
-========================================================
- CachyOS Minimal | Niri | Ly | Amane | Suzuha
- Intel graphics | paru | Brave Browser
-========================================================
-
-O instalador:
- - instala compositor, drivers, audio, rede e ferramentas;
- - compila Amane e instala a configuracao Suzuha;
- - instala paru e Brave pelo AUR;
- - cria backup antes de substituir configuracoes;
- - usa Ly no TTY2 e deixa o TTY1 livre para recuperacao.
-
-Nao instala QML, Quickshell, Waybar, Noctalia ou SDDM.
-========================================================
-
-BANNER
-
-read -r -p "Continuar? [s/N] " answer
-[[ "$answer" =~ ^[sS]([iI][mM])?$ ]] || { say "Cancelado."; exit 0; }
-
-say "Autenticacao sudo (uma vez)"
-sudo -v
-(
-    while true; do
-        sudo -n -v 2>/dev/null || exit
-        sleep 45
-    done
-) &
-SUDO_KEEPALIVE_PID=$!
-ok "Sudo autenticado; mantendo a sessao durante a instalacao."
-
-say "Atualizando o sistema"
-sudo pacman -Syu --needed --noconfirm
-
-say "Instalando pacotes principais"
-sudo pacman -S --needed --noconfirm \
-    base-devel git curl wget ca-certificates \
-    rust pkgconf gcc cmake \
-    niri ly alacritty kitty \
-    mesa lib32-mesa vulkan-intel lib32-vulkan-intel \
-    intel-media-driver libva-utils linux-firmware \
-    wayland libxkbcommon fontconfig freetype2 expat \
-    vulkan-icd-loader libpulse pam \
-    pipewire pipewire-audio pipewire-pulse wireplumber \
-    networkmanager bluez bluez-utils \
-    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome \
-    polkit polkit-gnome gnome-keyring \
-    ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols \
-    noto-fonts noto-fonts-emoji \
-    brightnessctl playerctl wl-clipboard grim slurp \
-    thunar fastfetch btop pavucontrol mpv \
-    cava ffmpeg imagemagick dconf tmux libnotify wf-recorder \
-    jq ripgrep unzip zip 7zip pciutils
-
-say "Detectando hardware grafico"
-GPU_INFO="$(lspci 2>/dev/null | grep -Ei 'VGA compatible controller|3D controller|Display controller' || true)"
-printf '%s\n' "$GPU_INFO"
-if grep -qi Intel <<<"$GPU_INFO"; then
-    ok "Intel detectada: Mesa + Vulkan Intel + VA-API Intel instalados."
-elif grep -Eqi 'AMD|Advanced Micro Devices' <<<"$GPU_INFO"; then
-    warn "GPU AMD detectada. Instale vulkan-radeon e lib32-vulkan-radeon conforme o modelo."
-elif grep -qi NVIDIA <<<"$GPU_INFO"; then
-    warn "GPU NVIDIA detectada. Use chwd para selecionar o driver correspondente ao seu modelo."
-else
-    warn "GPU nao identificada automaticamente."
-fi
-
-say "Ativando servicos de rede, Bluetooth e audio"
-sudo systemctl enable --now NetworkManager.service
-sudo systemctl enable --now bluetooth.service
-systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service || \
-    warn "Audio sera ativado no proximo login."
-
-say "Instalando paru"
-mkdir -p "$SRC_ROOT" "$HOME/.local/bin"
-if ! command -v paru >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/paru" ]]; then
-    tmpdir="$(mktemp -d)"
-    git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$tmpdir/paru-bin"
-    (
-        cd "$tmpdir/paru-bin"
-        makepkg -si --noconfirm
-    )
-    rm -rf "$tmpdir"
-fi
-PARU_BIN="$(command -v paru || true)"
-[[ -n "$PARU_BIN" ]] || die "paru nao foi instalado."
-ok "paru instalado: $PARU_BIN"
-
-say "Instalando Brave Browser"
-"$PARU_BIN" -S --needed --noconfirm brave-bin
-ok "Brave instalado."
-
-say "Instalando xwayland-satellite"
-"$PARU_BIN" -S --needed --noconfirm xwayland-satellite || \
-    warn "xwayland-satellite nao foi instalado. Aplicativos XWayland podem precisar dele."
-
-say "Instalando Amane (branch dev, necessaria para o Suzuha)"
-mkdir -p "$SRC_ROOT"
-if [[ -e "$AMANE_SRC" && ! -d "$AMANE_SRC/.git" ]]; then
-    backup_path "$AMANE_SRC"
-fi
-if [[ -d "$AMANE_SRC/.git" ]]; then
-    git -C "$AMANE_SRC" fetch origin "$AMANE_BRANCH"
-    if git -C "$AMANE_SRC" show-ref --verify --quiet "refs/heads/$AMANE_BRANCH"; then
-        git -C "$AMANE_SRC" switch "$AMANE_BRANCH"
-    else
-        git -C "$AMANE_SRC" switch --track -c "$AMANE_BRANCH" "origin/$AMANE_BRANCH"
-    fi
-    git -C "$AMANE_SRC" pull --ff-only origin "$AMANE_BRANCH"
-else
-    git clone --branch "$AMANE_BRANCH" --single-branch "$AMANE_REPO" "$AMANE_SRC"
-fi
-(
-    cd "$AMANE_SRC"
-    # The Amane CLI embeds its library; --force replaces the previously installed binary.
-    cargo install --path cli --force
-)
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-command -v amane >/dev/null 2>&1 || die "Comando amane nao encontrado depois da compilacao."
-ok "Amane instalado da branch $AMANE_BRANCH."
-
-say "Instalando fontes do Suzuha"
-FONT_DIR="$HOME/.local/share/fonts"
-mkdir -p "$FONT_DIR"
-curl -fL --retry 3 \
-    https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf \
-    -o "$FONT_DIR/Poppins-Regular.ttf"
-curl -fL --retry 3 \
-    https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Medium.ttf \
-    -o "$FONT_DIR/Poppins-Medium.ttf"
-curl -fL --retry 3 \
-    https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-SemiBold.ttf \
-    -o "$FONT_DIR/Poppins-SemiBold.ttf"
-curl -fL --retry 3 \
-    https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf \
-    -o "$FONT_DIR/materialdesignicons-webfont.ttf"
-fc-cache -f "$FONT_DIR"
-ok "Fontes instaladas."
-
-say "Baixando e compilando Suzuha"
-mkdir -p "$HOME/.config"
-if [[ -e "$AMANE_CONFIG" ]]; then
-    if [[ -d "$AMANE_CONFIG/.git" ]]; then
-        git -C "$AMANE_CONFIG" pull --ff-only
-    else
-        backup_path "$AMANE_CONFIG"
-        git clone "$SUZUHA_REPO" "$AMANE_CONFIG"
-    fi
-else
-    git clone "$SUZUHA_REPO" "$AMANE_CONFIG"
-fi
-(
-    cd "$AMANE_CONFIG"
-    amane compile
-)
-mkdir -p "$HOME/Pictures/Wallpapers"
-ok "Suzuha compilado em $AMANE_CONFIG."
-
-say "Configurando portal do desktop"
-PORTAL_CONFIG="$HOME/.config/xdg-desktop-portal/niri-portals.conf"
-mkdir -p "$(dirname "$PORTAL_CONFIG")"
-if [[ ! -e "$PORTAL_CONFIG" ]]; then
-    cat > "$PORTAL_CONFIG" <<'EOF_PORTAL'
-[preferred]
-default=gtk
-org.freedesktop.impl.portal.FileChooser=gtk
-org.freedesktop.impl.portal.ScreenCast=gnome
-org.freedesktop.impl.portal.RemoteDesktop=gnome
-EOF_PORTAL
-fi
-
-say "Configurando Niri"
-mkdir -p "$(dirname "$NIRI_CONFIG")"
-if [[ -e "$NIRI_CONFIG" ]]; then
-    backup_path "$NIRI_CONFIG"
-fi
-cat > "$NIRI_CONFIG" <<EOF_NIRI
-// Gerado pelo instalador my-rice para CachyOS.
-spawn-at-startup "amane" "run"
-spawn-at-startup "xwayland-satellite"
-spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-
-binds {
-    Mod+Return { spawn "kitty"; }
-    Mod+Q { close-window; }
-    Mod+Shift+E { quit; }
-
-    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
-    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Alt+C { spawn "amane" "ipc" "call" "control" "toggle"; }
-    Mod+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
-    Mod+L { spawn "amane" "ipc" "call" "lock"; }
-
-    Mod+1 { focus-workspace 1; }
-    Mod+2 { focus-workspace 2; }
-    Mod+3 { focus-workspace 3; }
-    Mod+4 { focus-workspace 4; }
-    Mod+5 { focus-workspace 5; }
-    Mod+6 { focus-workspace 6; }
-    Mod+7 { focus-workspace 7; }
-    Mod+8 { focus-workspace 8; }
-    Mod+9 { focus-workspace 9; }
-
-    XF86AudioRaiseVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+"; }
-    XF86AudioLowerVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
-    XF86AudioMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-    XF86AudioMicMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
-    XF86MonBrightnessUp { spawn "brightnessctl" "set" "+5%"; }
-    XF86MonBrightnessDown { spawn "brightnessctl" "set" "5%-"; }
-    Print { spawn "sh" "-c" "grim -g \"\$(slurp)\" - | wl-copy"; }
-}
-
-// Suzuha's wallpaper uses the background layer with namespace "wallpaper".
-// Niri needs this rule to render it in the Overview backdrop.
-layer-rule {
-    match namespace="^wallpaper$"
-    place-within-backdrop true
-}
-EOF_NIRI
-
-if ! niri validate; then
-    die "Configuracao Niri invalida. Ly nao sera habilitado; use TTY1 para corrigir."
-fi
-ok "Configuracao Niri validada."
-
-say "Configurando Ly no TTY2"
-if systemctl list-unit-files 'ly@.service' --no-legend | grep -q 'ly@.service'; then
-    sudo systemctl disable getty@tty2.service 2>/dev/null || true
-    sudo systemctl enable ly@tty2.service
-elif systemctl list-unit-files 'ly.service' --no-legend | grep -q '^ly.service'; then
-    sudo systemctl disable getty@tty1.service 2>/dev/null || true
-    sudo systemctl enable ly.service
-    warn "Ly configurado como servico geral; confirme o TTY padrao do pacote."
-else
-    warn "Unidade systemd do Ly nao encontrada. Veja: systemctl list-unit-files 'ly*'."
-fi
-
-say "Configurando Brave como navegador padrao"
-if command -v xdg-settings >/dev/null 2>&1; then
-    xdg-settings set default-web-browser brave-browser.desktop 2>/dev/null || true
-fi
-
-say "Verificacao final"
-printf '\nGPU:\n%s\n' "$GPU_INFO"
-printf '\nFontes:\n'
-fc-match Poppins | head -n 1
-fc-match 'JetBrainsMono Nerd Font' | head -n 1
-fc-match 'Symbols Nerd Font' | head -n 1
-fc-match 'Material Design Icons' | head -n 1
-printf '\nVersoes:\n'
-niri --version || true
-amane --help | head -n 2 || true
-paru --version || true
-
-cat <<EOF_DONE
-
-========================================================
-INSTALACAO CONCLUIDA
-
-Reinicie: sudo reboot
-Login: Ly (TTY2, se a unidade ly@tty2 existir)
-Recuperacao: TTY1
-
-Atalhos:
-  Mod+Enter       Terminal
-  Mod+Space       Launcher
-  Mod+Alt+C       Control Center
-  Mod+Alt+U       Utility
-  Mod+Shift+W     Wallpapers
-  Mod+L           Bloquear sessao
-
-Backup: $BACKUP_ROOT
-Niri:   $NIRI_CONFIG
-Suzuha: $AMANE_CONFIG
-========================================================
-EOF_DONE
-\n\t'
+IFS=$'\n\t'
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-readonly SUZUHA_REPO="https://github.com/MystiaFin/suzuha.git"
 readonly AMANE_REPO="https://github.com/MystiaFin/amane.git"
-readonly AMANE_BRANCH="dev" # Suzuha uses AudioApp from Amane dev.
+readonly SUZUHA_REPO="https://github.com/MystiaFin/suzuha.git"
+readonly AMANE_BRANCH="dev"
+readonly SUZUHA_BRANCH="main"
+readonly WALLBASH_PATCH_VERSION="1"
+
 readonly STAMP="$(date +%Y%m%d-%H%M%S)"
 readonly BACKUP_ROOT="$HOME/.local/share/my-rice-backup/$STAMP"
+readonly STATE_DIR="$HOME/.local/state/my-rice"
 readonly SRC_ROOT="$HOME/src"
 readonly AMANE_SRC="$SRC_ROOT/amane"
+readonly SUZUHA_SRC="$SRC_ROOT/suzuha"
 readonly AMANE_CONFIG="$HOME/.config/amane"
 readonly NIRI_CONFIG="$HOME/.config/niri/config.kdl"
+readonly NIRI_THEME="$HOME/.config/niri/wallbash.kdl"
+readonly AMANE_BIN="$HOME/.cargo/bin/amane"
+readonly AMANE_SHELL="${XDG_CACHE_HOME:-$HOME/.cache}/amane/amane-shell"
 
 SUDO_KEEPALIVE_PID=""
+TMP_SUZUHA=""
 
 say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m[OK]\033[0m %s\n' "$*"; }
+skip() { printf '\033[1;34m[SKIP]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[AVISO]\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[ERRO]\033[0m %s\n' "$*" >&2; exit 1; }
 
@@ -355,6 +37,9 @@ cleanup() {
     if [[ -n "$SUDO_KEEPALIVE_PID" ]]; then
         kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
         wait "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+    fi
+    if [[ -n "$TMP_SUZUHA" && -d "$TMP_SUZUHA" ]]; then
+        rm -rf "$TMP_SUZUHA"
     fi
 }
 trap cleanup EXIT
@@ -366,12 +51,20 @@ backup_path() {
     local rel="${target#"$HOME"/}"
     mkdir -p "$BACKUP_ROOT/$(dirname "$rel")"
     mv "$target" "$BACKUP_ROOT/$rel"
-    warn "Backup de $target salvo em $BACKUP_ROOT/$rel"
+    warn "Backup salvo em $BACKUP_ROOT/$rel"
+}
+
+require_clean_repo() {
+    local repo="$1"
+    local description="$2"
+    if [[ -n "$(git -C "$repo" status --porcelain)" ]]; then
+        die "$description tem alteracoes locais em $repo. Preserve-as antes de atualizar."
+    fi
 }
 
 [[ "$(id -u)" -ne 0 ]] || die "Execute como usuario normal, nao como root."
 command -v pacman >/dev/null 2>&1 || die "pacman nao encontrado."
-[[ -r /etc/os-release ]] || die "Nao foi possivel identificar o sistema."
+[[ -r /etc/os-release ]] || die "/etc/os-release nao encontrado."
 # shellcheck disable=SC1091
 source /etc/os-release
 case "${ID:-}" in
@@ -384,24 +77,27 @@ esac
 cat <<'BANNER'
 
 ========================================================
- CachyOS Minimal | Niri | Ly | Amane | Suzuha
- Intel graphics | paru | Brave Browser
+ MY-RICE | CachyOS Minimal
+ Niri + Ly + Amane(dev) + Suzuha + Wallbash
+ Intel graphics + paru + Brave Browser
 ========================================================
 
-O instalador:
- - instala compositor, drivers, audio, rede e ferramentas;
- - compila Amane e instala a configuracao Suzuha;
- - instala paru e Brave pelo AUR;
- - cria backup antes de substituir configuracoes;
- - usa Ly no TTY2 e deixa o TTY1 livre para recuperacao.
+- Wallbash compartilha as cores do wallpaper entre Niri e Suzuha.
+- Focus-ring azul desligado; bordas ativas/inativas seguem o wallpaper.
+- Overview do Niri usa a paleta Wallbash.
+- Pacotes já instalados serão ignorados (--needed).
+- Amane/Suzuha só serão recompilados se houver atualização ou patch novo.
+- TTY1 continua livre para recuperação.
 
-Nao instala QML, Quickshell, Waybar, Noctalia ou SDDM.
+Sem QML, Quickshell, Waybar, Noctalia ou SDDM.
 ========================================================
 
 BANNER
 
 read -r -p "Continuar? [s/N] " answer
 [[ "$answer" =~ ^[sS]([iI][mM])?$ ]] || { say "Cancelado."; exit 0; }
+
+mkdir -p "$STATE_DIR" "$SRC_ROOT" "$HOME/.local/bin" "$HOME/.config"
 
 say "Autenticacao sudo (uma vez)"
 sudo -v
@@ -412,79 +108,110 @@ sudo -v
     done
 ) &
 SUDO_KEEPALIVE_PID=$!
-ok "Sudo autenticado; mantendo a sessao durante a instalacao."
+ok "Sudo autenticado."
 
-say "Atualizando o sistema"
-sudo pacman -Syu --needed --noconfirm
-
-say "Instalando pacotes principais"
-sudo pacman -S --needed --noconfirm \
-    base-devel git curl wget ca-certificates \
-    rust pkgconf gcc cmake \
-    niri ly alacritty kitty \
-    mesa lib32-mesa vulkan-intel lib32-vulkan-intel \
-    intel-media-driver libva-utils linux-firmware \
-    wayland libxkbcommon fontconfig freetype2 expat \
-    vulkan-icd-loader libpulse pam \
-    pipewire pipewire-audio pipewire-pulse wireplumber \
-    networkmanager bluez bluez-utils \
-    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome \
-    polkit polkit-gnome gnome-keyring \
-    ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols \
-    noto-fonts noto-fonts-emoji \
-    brightnessctl playerctl wl-clipboard grim slurp \
-    thunar fastfetch btop pavucontrol mpv \
-    cava ffmpeg imagemagick dconf tmux libnotify wf-recorder \
+say "Verificando e instalando pacotes"
+PACKAGES=(
+    base-devel git curl wget ca-certificates
+    rust cargo pkgconf gcc cmake python
+    niri ly alacritty kitty
+    mesa vulkan-intel intel-media-driver libva-utils linux-firmware
+    wayland libxkbcommon fontconfig freetype2 expat
+    vulkan-icd-loader libpulse pam
+    pipewire pipewire-audio pipewire-pulse wireplumber pavucontrol
+    networkmanager bluez bluez-utils
+    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome
+    xdg-utils xdg-user-dirs
+    polkit polkit-gnome gnome-keyring
+    ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols
+    noto-fonts noto-fonts-emoji
+    brightnessctl playerctl wl-clipboard grim slurp
+    thunar fastfetch btop mpv
+    cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
     jq ripgrep unzip zip 7zip pciutils
+)
+sudo pacman -Syu --needed --noconfirm "${PACKAGES[@]}"
+ok "Pacotes verificados; os já instalados foram ignorados."
 
-say "Detectando hardware grafico"
+say "Detectando GPU"
 GPU_INFO="$(lspci 2>/dev/null | grep -Ei 'VGA compatible controller|3D controller|Display controller' || true)"
 printf '%s\n' "$GPU_INFO"
 if grep -qi Intel <<<"$GPU_INFO"; then
-    ok "Intel detectada: Mesa + Vulkan Intel + VA-API Intel instalados."
+    ok "Intel detectada: Mesa + Vulkan Intel + VA-API Intel."
 elif grep -Eqi 'AMD|Advanced Micro Devices' <<<"$GPU_INFO"; then
-    warn "GPU AMD detectada. Instale vulkan-radeon e lib32-vulkan-radeon conforme o modelo."
+    sudo pacman -S --needed --noconfirm vulkan-radeon libva-mesa-driver
 elif grep -qi NVIDIA <<<"$GPU_INFO"; then
-    warn "GPU NVIDIA detectada. Use chwd para selecionar o driver correspondente ao seu modelo."
-else
-    warn "GPU nao identificada automaticamente."
+    warn "GPU NVIDIA detectada. Use chwd do CachyOS para selecionar o driver correto do modelo."
 fi
 
-say "Ativando servicos de rede, Bluetooth e audio"
+say "Ativando rede, Bluetooth e audio"
 sudo systemctl enable --now NetworkManager.service
 sudo systemctl enable --now bluetooth.service
 systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service || \
-    warn "Audio sera ativado no proximo login."
+    warn "PipeWire será ativado no próximo login."
 
-say "Instalando paru"
-mkdir -p "$SRC_ROOT" "$HOME/.local/bin"
-if ! command -v paru >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/paru" ]]; then
-    tmpdir="$(mktemp -d)"
-    git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$tmpdir/paru-bin"
+say "Instalando paru somente se estiver ausente"
+if command -v paru >/dev/null 2>&1; then
+    skip "paru já está instalado."
+else
+    TMP_PARU="$(mktemp -d)"
+    git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$TMP_PARU/paru-bin"
     (
-        cd "$tmpdir/paru-bin"
+        cd "$TMP_PARU/paru-bin"
         makepkg -si --noconfirm
     )
-    rm -rf "$tmpdir"
+    rm -rf "$TMP_PARU"
 fi
-PARU_BIN="$(command -v paru || true)"
-[[ -n "$PARU_BIN" ]] || die "paru nao foi instalado."
-ok "paru instalado: $PARU_BIN"
+command -v paru >/dev/null 2>&1 || die "paru não foi instalado."
 
-say "Instalando Brave Browser"
-"$PARU_BIN" -S --needed --noconfirm brave-bin
-ok "Brave instalado."
-
-say "Instalando xwayland-satellite"
-"$PARU_BIN" -S --needed --noconfirm xwayland-satellite || \
-    warn "xwayland-satellite nao foi instalado. Aplicativos XWayland podem precisar dele."
-
-say "Instalando Amane (branch dev, necessaria para o Suzuha)"
-mkdir -p "$SRC_ROOT"
-if [[ -e "$AMANE_SRC" && ! -d "$AMANE_SRC/.git" ]]; then
-    backup_path "$AMANE_SRC"
+say "Verificando Brave Browser"
+if pacman -Q brave-bin >/dev/null 2>&1; then
+    skip "Brave já está instalado."
+else
+    paru -S --needed --noconfirm brave-bin
 fi
-if [[ -d "$AMANE_SRC/.git" ]]; then
+
+say "Verificando xwayland-satellite"
+if pacman -Q xwayland-satellite >/dev/null 2>&1; then
+    skip "xwayland-satellite já está instalado."
+else
+    paru -S --needed --noconfirm xwayland-satellite
+fi
+
+say "Instalando apenas fontes ausentes"
+FONT_DIR="$HOME/.local/share/fonts"
+mkdir -p "$FONT_DIR"
+
+download_font() {
+    local url="$1"
+    local destination="$2"
+    if [[ -s "$destination" ]]; then
+        skip "$(basename "$destination") já existe."
+    else
+        curl -fL --retry 3 "$url" -o "$destination"
+    fi
+}
+
+download_font \
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf" \
+    "$FONT_DIR/Poppins-Regular.ttf"
+download_font \
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Medium.ttf" \
+    "$FONT_DIR/Poppins-Medium.ttf"
+download_font \
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-SemiBold.ttf" \
+    "$FONT_DIR/Poppins-SemiBold.ttf"
+download_font \
+    "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf" \
+    "$FONT_DIR/materialdesignicons-webfont.ttf"
+fc-cache -f "$FONT_DIR"
+
+say "Atualizando Amane na branch dev"
+if [[ ! -d "$AMANE_SRC/.git" ]]; then
+    [[ ! -e "$AMANE_SRC" ]] || backup_path "$AMANE_SRC"
+    git clone --branch "$AMANE_BRANCH" --single-branch "$AMANE_REPO" "$AMANE_SRC"
+else
+    require_clean_repo "$AMANE_SRC" "Checkout do Amane"
     git -C "$AMANE_SRC" fetch origin "$AMANE_BRANCH"
     if git -C "$AMANE_SRC" show-ref --verify --quiet "refs/heads/$AMANE_BRANCH"; then
         git -C "$AMANE_SRC" switch "$AMANE_BRANCH"
@@ -492,54 +219,204 @@ if [[ -d "$AMANE_SRC/.git" ]]; then
         git -C "$AMANE_SRC" switch --track -c "$AMANE_BRANCH" "origin/$AMANE_BRANCH"
     fi
     git -C "$AMANE_SRC" pull --ff-only origin "$AMANE_BRANCH"
-else
-    git clone --branch "$AMANE_BRANCH" --single-branch "$AMANE_REPO" "$AMANE_SRC"
 fi
-(
-    cd "$AMANE_SRC"
-    # The Amane CLI embeds its library; --force replaces the previously installed binary.
-    cargo install --path cli --force
-)
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-command -v amane >/dev/null 2>&1 || die "Comando amane nao encontrado depois da compilacao."
-ok "Amane instalado da branch $AMANE_BRANCH."
 
-say "Instalando fontes do Suzuha"
-FONT_DIR="$HOME/.local/share/fonts"
-mkdir -p "$FONT_DIR"
-curl -fL --retry 3 \
-    https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf \
-    -o "$FONT_DIR/Poppins-Regular.ttf"
-curl -fL --retry 3 \
-    https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Medium.ttf \
-    -o "$FONT_DIR/Poppins-Medium.ttf"
-curl -fL --retry 3 \
-    https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-SemiBold.ttf \
-    -o "$FONT_DIR/Poppins-SemiBold.ttf"
-curl -fL --retry 3 \
-    https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf \
-    -o "$FONT_DIR/materialdesignicons-webfont.ttf"
-fc-cache -f "$FONT_DIR"
-ok "Fontes instaladas."
-
-say "Baixando e compilando Suzuha"
-mkdir -p "$HOME/.config"
-if [[ -e "$AMANE_CONFIG" ]]; then
-    if [[ -d "$AMANE_CONFIG/.git" ]]; then
-        git -C "$AMANE_CONFIG" pull --ff-only
+AMANE_COMMIT="$(git -C "$AMANE_SRC" rev-parse HEAD)"
+AMANE_MARKER="$STATE_DIR/amane-cli.commit"
+if [[ -x "$AMANE_BIN" && -f "$AMANE_MARKER" && "$(<"$AMANE_MARKER")" == "$AMANE_COMMIT" ]]; then
+    skip "Amane CLI já corresponde ao commit $AMANE_COMMIT."
+else
+    # Accept an Amane binary manually compiled from this dev checkout after its commit timestamp.
+    COMMIT_TIME="$(git -C "$AMANE_SRC" show -s --format=%ct HEAD)"
+    BIN_TIME=0
+    [[ -x "$AMANE_BIN" ]] && BIN_TIME="$(stat -c %Y "$AMANE_BIN")"
+    if [[ -x "$AMANE_BIN" && ! -f "$AMANE_MARKER" ]] && ((BIN_TIME >= COMMIT_TIME)); then
+        printf '%s\n' "$AMANE_COMMIT" > "$AMANE_MARKER"
+        skip "Amane já está instalado após o commit atual; compilação ignorada."
     else
-        backup_path "$AMANE_CONFIG"
-        git clone "$SUZUHA_REPO" "$AMANE_CONFIG"
+        say "Compilando Amane atualizado"
+        (
+            cd "$AMANE_SRC"
+            cargo install --path cli --locked --force
+        )
+        [[ -x "$AMANE_BIN" ]] || die "Binário Amane não encontrado após a compilação."
+        printf '%s\n' "$AMANE_COMMIT" > "$AMANE_MARKER"
     fi
-else
-    git clone "$SUZUHA_REPO" "$AMANE_CONFIG"
 fi
-(
-    cd "$AMANE_CONFIG"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+
+say "Preparando checkout Suzuha"
+# Migrate the previous layout where ~/.config/amane itself was a git clone.
+if [[ -d "$AMANE_CONFIG/.git" && ! -d "$SUZUHA_SRC/.git" ]]; then
+    OLD_REMOTE="$(git -C "$AMANE_CONFIG" remote get-url origin 2>/dev/null || true)"
+    if [[ "$OLD_REMOTE" == *"MystiaFin/suzuha"* ]]; then
+        mv "$AMANE_CONFIG" "$SUZUHA_SRC"
+        ok "Checkout Suzuha migrado para $SUZUHA_SRC."
+    fi
+fi
+
+if [[ ! -d "$SUZUHA_SRC/.git" ]]; then
+    [[ ! -e "$SUZUHA_SRC" ]] || backup_path "$SUZUHA_SRC"
+    git clone --branch "$SUZUHA_BRANCH" --single-branch "$SUZUHA_REPO" "$SUZUHA_SRC"
+else
+    require_clean_repo "$SUZUHA_SRC" "Checkout do Suzuha"
+    git -C "$SUZUHA_SRC" fetch origin "$SUZUHA_BRANCH"
+    if git -C "$SUZUHA_SRC" show-ref --verify --quiet "refs/heads/$SUZUHA_BRANCH"; then
+        git -C "$SUZUHA_SRC" switch "$SUZUHA_BRANCH"
+    else
+        git -C "$SUZUHA_SRC" switch --track -c "$SUZUHA_BRANCH" "origin/$SUZUHA_BRANCH"
+    fi
+    git -C "$SUZUHA_SRC" pull --ff-only origin "$SUZUHA_BRANCH"
+fi
+
+SUZUHA_COMMIT="$(git -C "$SUZUHA_SRC" rev-parse HEAD)"
+BUILD_FINGERPRINT="$SUZUHA_COMMIT:$WALLBASH_PATCH_VERSION:$AMANE_COMMIT"
+BUILD_MARKER="$STATE_DIR/suzuha-build"
+NEEDS_BUILD=0
+if [[ ! -x "$AMANE_SHELL" || ! -f "$BUILD_MARKER" || "$(<"$BUILD_MARKER")" != "$BUILD_FINGERPRINT" ]]; then
+    NEEDS_BUILD=1
+fi
+
+if ((NEEDS_BUILD)); then
+    say "Preparando fonte compilável do Suzuha"
+    TMP_SUZUHA="$(mktemp -d)"
+    cp -a "$SUZUHA_SRC/." "$TMP_SUZUHA/"
+    rm -rf "$TMP_SUZUHA/.git"
+    python3 "$SCRIPT_DIR/patches/suzuha-wallbash.py" "$TMP_SUZUHA"
+
+    if [[ -e "$AMANE_CONFIG" ]]; then
+        backup_path "$AMANE_CONFIG"
+    fi
+    mkdir -p "$(dirname "$AMANE_CONFIG")"
+    mv "$TMP_SUZUHA" "$AMANE_CONFIG"
+    TMP_SUZUHA=""
+    printf '%s\n' "$SUZUHA_COMMIT:$WALLBASH_PATCH_VERSION" > "$AMANE_CONFIG/.my-rice-managed"
+
+    say "Configurando paleta dinâmica do Suzuha"
+    python3 - "$HOME/.local/state/amane/settings" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+updates = {
+    "scheme": "dynamic",
+    "color_mode": "auto",
+    "manual_accent": "false",
+    "follow_wallpaper": "true",
+}
+lines = path.read_text().splitlines() if path.exists() else []
+seen = set()
+result = []
+
+for line in lines:
+    key = line.split("=", 1)[0] if "=" in line else None
+    if key in updates:
+        result.append(f"{key}={updates[key]}")
+        seen.add(key)
+    else:
+        result.append(line)
+
+for key, value in updates.items():
+    if key not in seen:
+        result.append(f"{key}={value}")
+
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text("\n".join(result).rstrip() + "\n")
+PY
+
+    say "Compilando Suzuha (somente porque houve atualizacao/patch)"
     amane compile
-)
-mkdir -p "$HOME/Pictures/Wallpapers"
-ok "Suzuha compilado em $AMANE_CONFIG."
+    printf '%s\n' "$BUILD_FINGERPRINT" > "$BUILD_MARKER"
+    ok "Suzuha compilado."
+else
+    skip "Suzuha e Amane não mudaram; compilação ignorada."
+fi
+
+say "Instalando sincronização Wallbash"
+install -Dm755 "$SCRIPT_DIR/scripts/wallbash-colors.sh" "$HOME/.local/bin/wallbash-colors.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/wallbash-sync.sh" "$HOME/.local/bin/wallbash-sync.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/wallbash-watch.sh" "$HOME/.local/bin/wallbash-watch.sh"
+install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-wallbash.service" \
+    "$HOME/.config/systemd/user/my-rice-wallbash.service"
+
+mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.config/niri"
+
+if [[ ! -f "$NIRI_THEME" ]]; then
+    cat > "$NIRI_THEME" <<'EOF_THEME'
+// Fallback until Wallbash reads the first selected wallpaper.
+layout {
+    background-color "transparent"
+    focus-ring { off }
+    border {
+        on
+        width 2
+        active-gradient from="#cba6f7ff" to="#6c7086ff" angle=45
+        inactive-gradient from="#313244ff" to="#45475aff" angle=45
+    }
+}
+overview {
+    backdrop-color "#181825"
+}
+layer-rule {
+    match namespace="^wallpaper$"
+    place-within-backdrop true
+}
+EOF_THEME
+fi
+
+if [[ ! -f "$NIRI_CONFIG" ]]; then
+    cat > "$NIRI_CONFIG" <<'EOF_NIRI'
+spawn-at-startup "amane" "run"
+spawn-at-startup "xwayland-satellite"
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+
+binds {
+    Mod+Return { spawn "kitty"; }
+    Mod+Q { close-window; }
+    Mod+Shift+E { quit; }
+    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
+    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+Alt+C { spawn "amane" "ipc" "call" "control" "toggle"; }
+    Mod+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
+    Mod+L { spawn "amane" "ipc" "call" "lock"; }
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    XF86AudioRaiseVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+    XF86AudioLowerVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86MonBrightnessUp { spawn "brightnessctl" "set" "+5%"; }
+    XF86MonBrightnessDown { spawn "brightnessctl" "set" "5%-"; }
+    Print { spawn "sh" "-c" "grim -g \\"$(slurp)\\" - | wl-copy"; }
+}
+EOF_NIRI
+fi
+
+# Keep existing personal Niri settings. Only append missing startup entries and theme include.
+python3 - "$NIRI_CONFIG" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+required = [
+    'spawn-at-startup "amane" "run"',
+    'spawn-at-startup "xwayland-satellite"',
+    'spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"',
+    'include "wallbash.kdl"',
+]
+for line in required:
+    if line not in text:
+        text = text.rstrip() + "\n\n" + line + "\n"
+path.write_text(text)
+PY
 
 say "Configurando portal do desktop"
 PORTAL_CONFIG="$HOME/.config/xdg-desktop-portal/niri-portals.conf"
@@ -552,110 +429,45 @@ org.freedesktop.impl.portal.FileChooser=gtk
 org.freedesktop.impl.portal.ScreenCast=gnome
 org.freedesktop.impl.portal.RemoteDesktop=gnome
 EOF_PORTAL
+else
+    skip "Configuração de portais existente preservada."
 fi
-
-say "Configurando Niri"
-mkdir -p "$(dirname "$NIRI_CONFIG")"
-if [[ -e "$NIRI_CONFIG" ]]; then
-    backup_path "$NIRI_CONFIG"
-fi
-cat > "$NIRI_CONFIG" <<EOF_NIRI
-// Gerado pelo instalador my-rice para CachyOS.
-spawn-at-startup "amane" "run"
-spawn-at-startup "xwayland-satellite"
-spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-
-binds {
-    Mod+Return { spawn "kitty"; }
-    Mod+Q { close-window; }
-    Mod+Shift+E { quit; }
-
-    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
-    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Alt+C { spawn "amane" "ipc" "call" "control" "toggle"; }
-    Mod+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
-    Mod+L { spawn "amane" "ipc" "call" "lock"; }
-
-    Mod+1 { focus-workspace 1; }
-    Mod+2 { focus-workspace 2; }
-    Mod+3 { focus-workspace 3; }
-    Mod+4 { focus-workspace 4; }
-    Mod+5 { focus-workspace 5; }
-    Mod+6 { focus-workspace 6; }
-    Mod+7 { focus-workspace 7; }
-    Mod+8 { focus-workspace 8; }
-    Mod+9 { focus-workspace 9; }
-
-    XF86AudioRaiseVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+"; }
-    XF86AudioLowerVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
-    XF86AudioMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-    XF86AudioMicMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
-    XF86MonBrightnessUp { spawn "brightnessctl" "set" "+5%"; }
-    XF86MonBrightnessDown { spawn "brightnessctl" "set" "5%-"; }
-    Print { spawn "sh" "-c" "grim -g \"\$(slurp)\" - | wl-copy"; }
-}
-
-// Suzuha's wallpaper uses the background layer with namespace "wallpaper".
-// Niri needs this rule to render it in the Overview backdrop.
-layer-rule {
-    match namespace="^wallpaper$"
-    place-within-backdrop true
-}
-EOF_NIRI
-
-if ! niri validate; then
-    die "Configuracao Niri invalida. Ly nao sera habilitado; use TTY1 para corrigir."
-fi
-ok "Configuracao Niri validada."
 
 say "Configurando Ly no TTY2"
-if systemctl list-unit-files 'ly@.service' --no-legend | grep -q 'ly@.service'; then
+if systemctl list-unit-files 'ly@.service' --no-legend 2>/dev/null | grep -q 'ly@.service'; then
     sudo systemctl disable getty@tty2.service 2>/dev/null || true
     sudo systemctl enable ly@tty2.service
-elif systemctl list-unit-files 'ly.service' --no-legend | grep -q '^ly.service'; then
+elif systemctl list-unit-files 'ly.service' --no-legend 2>/dev/null | grep -q '^ly.service'; then
     sudo systemctl disable getty@tty1.service 2>/dev/null || true
     sudo systemctl enable ly.service
-    warn "Ly configurado como servico geral; confirme o TTY padrao do pacote."
 else
-    warn "Unidade systemd do Ly nao encontrada. Veja: systemctl list-unit-files 'ly*'."
+    warn "Unidade Ly não encontrada; verifique systemctl list-unit-files 'ly*'."
 fi
 
-say "Configurando Brave como navegador padrao"
-if command -v xdg-settings >/dev/null 2>&1; then
-    xdg-settings set default-web-browser brave-browser.desktop 2>/dev/null || true
-fi
+say "Ativando sincronização automática do wallpaper"
+systemctl --user daemon-reload
+systemctl --user enable --now my-rice-wallbash.service
 
-say "Verificacao final"
-printf '\nGPU:\n%s\n' "$GPU_INFO"
-printf '\nFontes:\n'
-fc-match Poppins | head -n 1
-fc-match 'JetBrainsMono Nerd Font' | head -n 1
-fc-match 'Symbols Nerd Font' | head -n 1
-fc-match 'Material Design Icons' | head -n 1
-printf '\nVersoes:\n'
-niri --version || true
-amane --help | head -n 2 || true
-paru --version || true
+# Generate colors immediately if an existing Suzuha wallpaper is selected.
+"$HOME/.local/bin/wallbash-sync.sh" || true
 
-cat <<EOF_DONE
+say "Validando Niri"
+niri validate
+ok "Niri config válida."
 
-========================================================
-INSTALACAO CONCLUIDA
+say "Verificação final"
+printf 'GPU: %s\n' "$GPU_INFO"
+printf 'Amane commit: %s\n' "$AMANE_COMMIT"
+printf 'Suzuha commit: %s\n' "$SUZUHA_COMMIT"
+printf 'Niri theme: %s\n' "$NIRI_THEME"
+printf 'Suzuha config: %s\n' "$AMANE_CONFIG"
+printf 'Backup: %s\n' "$BACKUP_ROOT"
 
-Reinicie: sudo reboot
-Login: Ly (TTY2, se a unidade ly@tty2 existir)
-Recuperacao: TTY1
+cat <<'DONE'
 
-Atalhos:
-  Mod+Enter       Terminal
-  Mod+Space       Launcher
-  Mod+Alt+C       Control Center
-  Mod+Alt+U       Utility
-  Mod+Shift+W     Wallpapers
-  Mod+L           Bloquear sessao
-
-Backup: $BACKUP_ROOT
-Niri:   $NIRI_CONFIG
-Suzuha: $AMANE_CONFIG
-========================================================
-EOF_DONE
+Instalação concluída.
+Reinicie a sessão Niri (ou execute sudo reboot).
+O watcher Wallbash acompanhará ~/.local/state/amane/wallpaper-selection.
+O Amane/Suzuha só será recompilado se os commits ou o patch mudarem.
+TTY1 continua disponível para recuperação.
+DONE
