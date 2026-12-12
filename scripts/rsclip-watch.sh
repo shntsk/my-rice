@@ -60,4 +60,7 @@ set +e
 wait "$DAEMON_PID"
 STATUS=$?
 set -e
+if ((STATUS == 0)); then
+    exit 1
+fi
 exit "$STATUS"
