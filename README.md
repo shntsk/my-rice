@@ -59,7 +59,7 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 | `Mod+Escape` | Quit Niri |
 | `Mod+F1` | Power off monitors |
 
-The clipboard history uses a user service that watches both the regular and primary Wayland selections with `wl-paste`, stores text entries in `cliphist`, and opens a Fuzzel picker themed from the current Wallbash light/dark mode and accent. The service starts with the Niri session; the first copied items are collected from that point onward.\n\nThe dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
+The clipboard history uses a user service that imports any text already present in the regular and primary Wayland selections when it starts, then watches both selections for new copies with `wl-paste`. Text entries are stored in `cliphist` and shown in a Fuzzel picker themed from the current Wallbash light/dark mode and accent.\n\nThe dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
 
 The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
 
