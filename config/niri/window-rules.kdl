@@ -1,0 +1,33 @@
+// Window appearance adapted from 0xrinful/dotfiles.
+// Ask supported clients not to draw their own titlebars/decorations.
+prefer-no-csd
+
+// Rounded corners are clipped to the window shape, matching the reference rice.
+window-rule {
+    geometry-corner-radius 10
+    clip-to-geometry true
+}
+
+// Kitty: subtle transparency, stronger while focused.
+window-rule {
+    match app-id="kitty" is-focused=false
+    opacity 0.85
+}
+
+window-rule {
+    match app-id="kitty" is-focused=true
+    opacity 0.95
+}
+
+// Brave replaces Firefox in this setup.
+window-rule {
+    match app-id=r#"(?i)(brave-browser|com\\.brave\\.Browser)"#
+    draw-border-with-background false
+    opacity 0.95
+}
+
+// Thunar replaces Dolphin in this setup.
+window-rule {
+    match app-id=r#"(?i)thunar"#
+    opacity 0.90
+}
