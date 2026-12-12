@@ -386,11 +386,11 @@ overview {
     backdrop-color "#181825"
 }
 binds {
-    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
-    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Shift+C { spawn "amane" "ipc" "call" "control" "toggle"; }
-    Mod+Ctrl+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
-    Mod+Ctrl+Alt+L { spawn "amane" "ipc" "call" "lock"; }
+    Mod+Space { spawn "$AMANE_BIN" "ipc" "call" "launcher" "toggle"; }
+    Mod+Shift+W { spawn "$AMANE_BIN" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+Shift+C { spawn "$AMANE_BIN" "ipc" "call" "control" "toggle"; }
+    Mod+Ctrl+Alt+U { spawn "$AMANE_BIN" "ipc" "call" "utility" "toggle"; }
+    Mod+Ctrl+Alt+L { spawn "$AMANE_BIN" "ipc" "call" "lock"; }
 }
 layer-rule {
     match namespace="^wallpaper$"
