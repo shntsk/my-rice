@@ -64,7 +64,7 @@ mv -f "$PALETTE_TMP" "$PALETTE_FILE"
 KDE_SYNC="$HOME/.local/bin/wallbash-kde-sync.sh"
 if [[ -x "$KDE_SYNC" ]]; then
     "$KDE_SYNC" "$dcol_mode" "#$dcol_pry1" "#$dcol_pry4" || \
-        printf '[wallbash] KDE palette sync failed; Niri/GTK sync will continue.\\n' >&2
+        printf '[wallbash] KDE palette sync failed; Niri/GTK sync will continue.\n' >&2
 fi
 
 # Publish the resolved Light/Dark mode through the desktop settings portal.
