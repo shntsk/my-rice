@@ -596,6 +596,8 @@ grep -Fqx 'include "window-rules.kdl"' "$NIRI_CONFIG" || die "O include window-r
 [[ -s "$NIRI_KEYBINDS" ]] || die "Arquivo de keybinds do Niri ausente."
 [[ -s "$NIRI_WINDOW_RULES" ]] || die "Arquivo de regras visuais do Niri ausente."
 grep -Fq 'Mod+T hotkey-overlay-title="Open terminal: Kitty"' "$NIRI_KEYBINDS" || die "Super+T não está configurado para abrir o terminal."
+grep -Fq 'Mod+F { maximize-column; }' "$NIRI_KEYBINDS" || die "Super+F não está configurado para maximizar/redimensionar a coluna."
+grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' "$NIRI_KEYBINDS" || die "Super+N não está configurado para abrir o Thunar."
 grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está configurado para fechar a janela."
 grep -Fq 'Mod+O repeat=false { toggle-overview; }' "$NIRI_KEYBINDS" || die "Super+O não está configurado para a Overview."
 grep -Fq 'QT_QPA_PLATFORMTHEME "kde"' "$NIRI_CONFIG" || die "A integração de cores KDE/KColorScheme não foi conectada ao Niri."
