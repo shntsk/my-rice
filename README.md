@@ -1,10 +1,10 @@
 # my-rice
 
-CachyOS Minimal setup with Niri, Ly, Amane and Suzuha, plus a wallpaper-derived palette shared by Niri and the Suzuha shell.
+CachyOS Minimal setup with Niri, Ly, Amane and Suzuha. The desktop shell is written in Rust (Amane); no QML, Quickshell, Waybar or SDDM is required.
 
 ## Install
 
-Run this from a normal user TTY account, not as root:
+Run from a normal user TTY account, not as root:
 
 ```bash
 git clone https://github.com/shntsk/my-rice.git
@@ -13,32 +13,92 @@ chmod +x install.sh
 ./install.sh
 ```
 
-The installer requests sudo once and keeps the sudo ticket fresh while it runs.
+The installer requests sudo once and refreshes the sudo ticket during the installation.
 
-It installs the CachyOS/Arch packages, Intel graphics stack (when Intel is detected), PipeWire, NetworkManager, Bluetooth, Ly, Niri, `paru`, Brave, Amane and Suzuha. It uses Amane's `dev` branch because Suzuha's per-application mixer needs the `AudioApp` API.
+It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, NetworkManager, Bluetooth, Ly, Niri, `paru`, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
 
-Existing configuration files replaced during an upgrade are moved into `~/.local/share/my-rice-backup/`. Existing Niri settings are preserved; the installer adds a theme include and only the missing startup commands.
+Existing files replaced by the installer are backed up under `~/.local/share/my-rice-backup/`. The Niri migration keeps your other compositor settings but replaces the root `binds {}` block with the managed keybind include.
 
-## Wallpaper colours (Wallbash-style)
+## Keybindings
 
-Suzuha stores the selected wallpaper in:
+The navigation and window-management layout follows [0xrinful/dotfiles](https://github.com/0xrinful/dotfiles), with its external launcher, wallpaper, utility, power and mixer actions replaced by Suzuha IPC calls.
+
+| Key | Action |
+|---|---|
+| `Mod+Q` | Kitty terminal |
+| `Mod+E` | Brave Browser |
+| `Mod+F` | Thunar |
+| `Mod+A` | Suzuha launcher |
+| `Mod+V` | Clipboard history (cliphist + Fuzzel) |
+| `Mod+Shift+W` | Suzuha wallpaper picker |
+| `Mod+Shift+C` | Suzuha control center |
+| `Mod+Ctrl+Alt+U` | Suzuha utilities |
+| `Mod+Ctrl+Alt+L` | Lock screen |
+| `Mod+Backspace` | Suzuha power menu |
+| `Mod+Comma` | Suzuha settings |
+| `Mod+M` | Suzuha audio mixer |
+| `Mod+O` | Niri Overview |
+| `Mod+X` | Close window |
+| `Mod+H/J/K/L` | Focus columns/windows |
+| `Mod+Shift+H/J/K/L` | Move columns/windows |
+| `Mod+Alt+J/K` | Move window between workspaces |
+| `Mod+Ctrl+J/K` | Move workspace |
+| `Mod+1…9` | Focus workspace |
+| `Mod+R` | Cycle column width |
+| `Mod+Shift+R` | Cycle window height |
+| `Mod+Ctrl+R` | Reset window height |
+| `Mod+W` | Maximize column |
+| `Alt+Return` | Fullscreen |
+| `Mod+Minus/Equal` | Adjust column width |
+| `Mod+Shift+Minus/Equal` | Adjust window height |
+| `Mod+I` | Switch keyboard layout |
+| `Print` | Screenshot screen |
+| `Mod+P` | Screenshot |
+| `Mod+Shift+P` | Color picker |
+| `Mod+Escape` | Quit Niri |
+| `Mod+F1` | Power off monitors |
+
+The dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
+
+The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
+
+## Wallpaper collection
+
+The installer clones [MystiaFin/Wallpapers](https://github.com/MystiaFin/Wallpapers) into:
 
 ```
-~/.local/state/amane/wallpaper-selection
+~/Pictures/Wallpapers/MystiaFin
 ```
 
-A user systemd service watches that file. When it changes, the scripts in `scripts/`:
+Suzuha's **Settings → Wallpaper** folder is set to this collection on first installation. The picker can also be pointed at another folder in Suzuha settings.
 
-1. Extract a small palette from the selected image using ImageMagick.
-2. Write the shared palette to `~/.local/state/amane/wallbash-palette`.
-3. Regenerate `~/.config/niri/wallbash.kdl`.
-4. Notify the running Amane shell to redraw.
+## Wallpaper-derived Niri colors and Auto/Light/Dark
 
-The Niri theme disables the fixed blue focus ring, uses wallpaper-derived active and inactive border gradients, updates the Overview backdrop, and places Suzuha's wallpaper surface inside that backdrop. The Suzuha patch reads the same palette file, so both parts of the desktop use the same background, accent and light/dark choice.
+The shared theme uses a Wallbash-style palette derived from the selected Suzuha wallpaper.
 
-Put your images in `~/Pictures/Wallpapers`. Suzuha's wallpaper picker can also select an image from another configured directory.
+- Suzuha stores the selected image at `~/.local/state/amane/wallpaper-selection`.
+- Suzuha stores color and integration settings at `~/.local/state/amane/settings`.
+- A user service watches both files.
+- The watcher generates `~/.local/state/amane/wallbash-palette` and `~/.config/niri/wallbash.kdl`.
+- Niri receives wallpaper-based active/inactive border gradients and an Overview backdrop; its fixed blue focus ring is disabled.
+- The local Suzuha patch reads the same palette, so the shell and Niri share the wallpaper background, accent and light/dark mode.
 
-The generator is a small Wallbash-style implementation for this setup; it does not vendor the full 0xrinful dotfiles repository.
+Choose the mode from **Suzuha → Settings → Colors → Color mode**:
+
+- **Auto** follows the wallpaper brightness.
+- **Light** forces the light palette.
+- **Dark** forces the dark palette.
+
+The installer preserves this choice on subsequent runs. When you change the setting, the watcher regenerates the Niri theme and reloads Niri.
+
+### Applications
+
+On the first managed installation, GTK and terminal integrations are enabled in Suzuha settings:
+
+- **GTK 3/4 and libadwaita:** Suzuha generates corresponding light and dark GTK themes, updates the desktop `color-scheme` preference through dconf, and refreshes the GTK 4 stylesheet link.
+- **Kitty:** Suzuha writes its generated palette to `~/.local/state/amane/terminal-colors-kitty.conf`; the installed Kitty config includes that file and allows Amane to recolor running Kitty windows.
+
+Other integrations (tmux, Neovim, Vesktop, Spotify, btop and Cava) remain opt-in under **Suzuha → Settings → Integrations**. Not every application honors the desktop color-scheme preference; the exact behavior depends on the application.
 
 ## Incremental updates
 
@@ -50,9 +110,9 @@ git pull --ff-only
 ./install.sh
 ```
 
-Installed Pacman/AUR packages and fonts are checked before installing. The installer compares the embedded Amane library with the current Amane `dev` source, and fingerprints Suzuha's source, shaders, CAVA config and local patch. A README-only change does not trigger a rebuild. Amane or Suzuha are recompiled only when their relevant source fingerprint changes or the compiled shell is missing.
+Pacman packages, AUR packages and fonts are checked before installation. The Amane CLI check compares the embedded library with the current Amane `dev` source. Suzuha's build fingerprint tracks its Rust source, shaders, CAVA config, Amane library hash and local patch version. Documentation-only changes do not trigger a rebuild; Amane or Suzuha are rebuilt only when their relevant source changes or the compiled shell is missing.
 
-The `Validate rice installer` GitHub Actions workflow checks Bash/Python syntax and verifies that the Suzuha patch applies idempotently.
+The GitHub Actions workflow checks Bash/Python syntax, Niri config migration, patch idempotence and compilation of the patched Suzuha against Amane `dev`.
 
 ## Main paths
 
@@ -61,6 +121,10 @@ The `Validate rice installer` GitHub Actions workflow checks Bash/Python syntax 
 | Amane source | `~/src/amane` |
 | Suzuha upstream source | `~/src/suzuha` |
 | Patched Suzuha build config | `~/.config/amane` |
-| Niri palette include | `~/.config/niri/wallbash.kdl` |
+| Niri main config | `~/.config/niri/config.kdl` |
+| Managed keybindings | `~/.config/niri/keybinds.kdl` |
+| Niri wallpaper palette include | `~/.config/niri/wallbash.kdl` |
 | Shared palette state | `~/.local/state/amane/wallbash-palette` |
+| Suzuha wallpaper selection | `~/.local/state/amane/wallpaper-selection` |
+| Wallpapers | `~/Pictures/Wallpapers/MystiaFin` |
 | Wallpaper watcher | `my-rice-wallbash.service` |
