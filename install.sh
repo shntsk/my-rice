@@ -257,7 +257,7 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
 say "Preparando checkout Suzuha"
 # Migrate the previous layout where ~/.config/amane itself was a git clone.
-if [[ -d "$AMANE_CONFIG/.git" && ! -d "$SUZUHA_SRC/.git" ]]; then
+if [[ -d "$AMANE_CONFIG/.git" && ! -e "$SUZUHA_SRC" ]]; then
     OLD_REMOTE="$(git -C "$AMANE_CONFIG" remote get-url origin 2>/dev/null || true)"
     if [[ "$OLD_REMOTE" == *"MystiaFin/suzuha"* ]]; then
         mv "$AMANE_CONFIG" "$SUZUHA_SRC"
@@ -269,6 +269,12 @@ if [[ ! -d "$SUZUHA_SRC/.git" ]]; then
     [[ ! -e "$SUZUHA_SRC" ]] || backup_path "$SUZUHA_SRC"
     git clone --branch "$SUZUHA_BRANCH" --single-branch "$SUZUHA_REPO" "$SUZUHA_SRC"
 else
+    # Amane writes a generated Cargo.toml beside config/src; it is not part of Suzuha.
+    if [[ -f "$SUZUHA_SRC/Cargo.toml" ]] &&
+       ! git -C "$SUZUHA_SRC" ls-files --error-unmatch Cargo.toml >/dev/null 2>&1 &&
+       grep -q 'name = "amane-shell"' "$SUZUHA_SRC/Cargo.toml"; then
+        rm -f "$SUZUHA_SRC/Cargo.toml"
+    fi
     require_clean_repo "$SUZUHA_SRC" "Checkout do Suzuha"
     git -C "$SUZUHA_SRC" fetch origin "$SUZUHA_BRANCH"
     if git -C "$SUZUHA_SRC" show-ref --verify --quiet "refs/heads/$SUZUHA_BRANCH"; then
@@ -317,37 +323,37 @@ fi
 
 # Keep the palette-following preferences enabled even when no build was needed.
 say "Verificando preferências de cores dinâmicas"
-say "Configurando paleta dinâmica do Suzuha"
 python3 - "$HOME/.local/state/amane/settings" <<'PY'
 from pathlib import Path
 import sys
 
 path = Path(sys.argv[1])
 updates = {
-"scheme": "dynamic",
-"color_mode": "auto",
-"manual_accent": "false",
-"follow_wallpaper": "true",
+    "scheme": "dynamic",
+    "color_mode": "auto",
+    "manual_accent": "false",
+    "follow_wallpaper": "true",
 }
 lines = path.read_text().splitlines() if path.exists() else []
 seen = set()
 result = []
 
 for line in lines:
-key = line.split("=", 1)[0] if "=" in line else None
-if key in updates:
-    result.append(f"{key}={updates[key]}")
-    seen.add(key)
-else:
-    result.append(line)
+    key = line.split("=", 1)[0] if "=" in line else None
+    if key in updates:
+        result.append(f"{key}={updates[key]}")
+        seen.add(key)
+    else:
+        result.append(line)
 
 for key, value in updates.items():
-if key not in seen:
-    result.append(f"{key}={value}")
+    if key not in seen:
+        result.append(f"{key}={value}")
 
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text("\n".join(result).rstrip() + "\n")
 PY
+
 say "Instalando sincronização Wallbash"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-colors.sh" "$HOME/.local/bin/wallbash-colors.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/wallbash-sync.sh" "$HOME/.local/bin/wallbash-sync.sh"
@@ -484,6 +490,6 @@ cat <<'DONE'
 Instalação concluída.
 Reinicie a sessão Niri (ou execute sudo reboot).
 O watcher Wallbash acompanhará ~/.local/state/amane/wallpaper-selection.
-O Amane/Suzuha só será recompilado se os commits ou o patch mudarem.
+O Amane/Suzuha só será recompilado quando o código-fonte ou o patch mudar.
 TTY1 continua disponível para recuperação.
 DONE
