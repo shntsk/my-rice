@@ -89,8 +89,7 @@ layer-rule {
 EOF
 mv -f "$NIRI_TMP" "$NIRI_THEME"
 
-# Reload the compositor so new gradients/backdrop and forced light/dark mode apply immediately.
-niri msg action reload-config >/dev/null 2>&1 || true
+# Niri watches included KDL files and reloads wallbash.kdl automatically.
 
 # Amane redraws its windows after an IPC call. The patched Suzuha handler is a no-op.
 if [[ -x "$AMANE_BIN" ]]; then
