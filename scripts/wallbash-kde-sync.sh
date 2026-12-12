@@ -43,7 +43,7 @@ surface = mix(background, (0, 0, 0) if mode == "dark" else (255, 255, 255), 0.12
 alternate = mix(surface, foreground, 0.045)
 button = mix(surface, foreground, 0.035)
 tooltip_bg = mix(surface, foreground, 0.10)
-selection_text = (255, 255, 255) if mode == "dark" else (255, 255, 255)
+selection_text = (255, 255, 255)
 
 sections = {
     "General": [
@@ -103,7 +103,6 @@ path.parent.mkdir(parents=True, exist_ok=True)
 tmp = path.with_suffix(path.suffix + ".tmp")
 tmp.write_text("\n".join(content), encoding="utf-8")
 tmp.replace(path)
-print(fmt(accent))
 PY
 
 ACCENT_RGB="$(python3 - "$SOURCE_ACCENT" "$MODE" <<'PY'
