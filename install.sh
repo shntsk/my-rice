@@ -589,6 +589,12 @@ grep -Fqx 'include "keybinds.kdl"' "$NIRI_CONFIG" || die "O include keybinds.kdl
 grep -Fqx 'include "window-rules.kdl"' "$NIRI_CONFIG" || die "O include window-rules.kdl não foi aplicado ao Niri."
 [[ -s "$NIRI_KEYBINDS" ]] || die "Arquivo de keybinds do Niri ausente."
 [[ -s "$NIRI_WINDOW_RULES" ]] || die "Arquivo de regras visuais do Niri ausente."
+grep -Fqx 'prefer-no-csd' "$NIRI_WINDOW_RULES" || die "A preferência sem decoração CSD não foi instalada."
+grep -Fq 'geometry-corner-radius 10' "$NIRI_WINDOW_RULES" || die "O arredondamento das janelas não foi instalado."
+grep -Fq 'clip-to-geometry true' "$NIRI_WINDOW_RULES" || die "O recorte dos cantos arredondados não foi instalado."
+grep -Fq 'opacity 0.85' "$NIRI_WINDOW_RULES" || die "A transparência do Kitty não foi instalada."
+grep -Fq 'opacity 0.95' "$NIRI_WINDOW_RULES" || die "A transparência do Brave/Kitty não foi instalada."
+grep -Fq 'opacity 0.90' "$NIRI_WINDOW_RULES" || die "A transparência do Thunar não foi instalada."
 for ipc in launcher wallpaper control utility lock settings mixer power; do
     grep -Fq "\"ipc\" \"call\" \"$ipc\"" "$NIRI_KEYBINDS" || \
         die "Keybinds não contêm o IPC Amane/Suzuha esperado: $ipc."
