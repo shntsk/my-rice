@@ -537,8 +537,10 @@ install -Dm755 "$SCRIPT_DIR/scripts/session-init.sh" "$HOME/.local/bin/my-rice-s
 
 if [[ -f "$NIRI_CONFIG" ]]; then
     if [[ ! -f "$STATE_DIR/niri-config-original-backed-up" ]]; then
-        backup_path "$NIRI_CONFIG"
+        mkdir -p "$BACKUP_ROOT"
+        cp -a "$NIRI_CONFIG" "$BACKUP_ROOT/config.kdl"
         touch "$STATE_DIR/niri-config-original-backed-up"
+        ok "Cópia da configuração Niri original salva em $BACKUP_ROOT/config.kdl."
     fi
 else
     cat > "$NIRI_CONFIG" <<'EOF_NIRI'
