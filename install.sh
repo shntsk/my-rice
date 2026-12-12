@@ -385,6 +385,13 @@ layout {
 overview {
     backdrop-color "#181825"
 }
+binds {
+    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
+    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+Shift+C { spawn "amane" "ipc" "call" "control" "toggle"; }
+    Mod+Ctrl+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
+    Mod+Ctrl+Alt+L { spawn "amane" "ipc" "call" "lock"; }
+}
 layer-rule {
     match namespace="^wallpaper$"
     place-within-backdrop true
@@ -404,9 +411,9 @@ binds {
     Mod+Shift+E { quit; }
     Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
     Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Alt+C { spawn "amane" "ipc" "call" "control" "toggle"; }
-    Mod+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
-    Mod+L { spawn "amane" "ipc" "call" "lock"; }
+    Mod+Shift+C { spawn "amane" "ipc" "call" "control" "toggle"; }
+    Mod+Ctrl+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
+    Mod+Ctrl+Alt+L { spawn "amane" "ipc" "call" "lock"; }
     Mod+1 { focus-workspace 1; }
     Mod+2 { focus-workspace 2; }
     Mod+3 { focus-workspace 3; }
