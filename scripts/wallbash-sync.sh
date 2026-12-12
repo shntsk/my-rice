@@ -74,6 +74,15 @@ overview {
     backdrop-color "#${dcol_4xa2}"
 }
 
+// Suzuha controls are loaded as an include, so they also work with an existing Niri config.
+binds {
+    Mod+Space { spawn "amane" "ipc" "call" "launcher" "toggle"; }
+    Mod+Shift+W { spawn "amane" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+Shift+C { spawn "amane" "ipc" "call" "control" "toggle"; }
+    Mod+Ctrl+Alt+U { spawn "amane" "ipc" "call" "utility" "toggle"; }
+    Mod+Ctrl+Alt+L { spawn "amane" "ipc" "call" "lock"; }
+}
+
 // Suzuha's background layer must be part of Niri's Overview backdrop.
 layer-rule {
     match namespace="^wallpaper$"
