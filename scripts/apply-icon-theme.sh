@@ -7,7 +7,7 @@ set -Eeuo pipefail
 readonly ICON_THEME="Tela-circle-dracula"
 
 update_ini() {
-    python3 - "$1" "$2" "$3" <<'PY'
+    python3 - "$@" <<'PY'
 from pathlib import Path
 import re
 import sys
