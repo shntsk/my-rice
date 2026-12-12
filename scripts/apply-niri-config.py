@@ -87,7 +87,7 @@ def main() -> None:
         f'spawn-at-startup "{amane_bin}" "run"',
         'spawn-at-startup "xwayland-satellite"',
         'spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"',
-        'spawn-at-startup "my-rice-session-init.sh"',
+        f'spawn-at-startup "{Path.home()}/.local/bin/my-rice-session-init.sh"',
         'include "wallbash.kdl"',
         'include "keybinds.kdl"',
     ]
