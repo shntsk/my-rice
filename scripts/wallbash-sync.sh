@@ -10,6 +10,7 @@ PALETTE_FILE="$STATE_DIR/wallbash-palette"
 NIRI_DIR="$HOME/.config/niri"
 NIRI_THEME="$NIRI_DIR/wallbash.kdl"
 CACHE_PREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/my-rice/wallpaper"
+SETTINGS_FILE="$STATE_DIR/settings"
 AMANE_BIN="$HOME/.cargo/bin/amane"
 
 WALLPAPER="${1:-}"
@@ -32,7 +33,14 @@ GENERATOR="$HOME/.local/bin/wallbash-colors.sh"
 
 mkdir -p "$STATE_DIR" "$NIRI_DIR" "$(dirname "$CACHE_PREFIX")"
 
-PALETTE_DCOL="$("$GENERATOR" "$WALLPAPER" "$CACHE_PREFIX")"
+COLOR_MODE="auto"
+if [[ -f "$SETTINGS_FILE" ]]; then
+    saved_mode="$(sed -n 's/^color_mode=//p' "$SETTINGS_FILE" | tail -n1)"
+    case "$saved_mode" in
+        light|dark) COLOR_MODE="$saved_mode" ;;
+    esac
+fi
+PALETTE_DCOL="$("$GENERATOR" "$WALLPAPER" "$CACHE_PREFIX" "$COLOR_MODE")"
 # The generator writes only known hex values and assignments.
 # shellcheck disable=SC1090
 source "$PALETTE_DCOL"
@@ -54,11 +62,10 @@ mv -f "$PALETTE_TMP" "$PALETTE_FILE"
 
 NIRI_TMP="${NIRI_THEME}.tmp"
 cat > "$NIRI_TMP" <<EOF
-// Generated from the current wallpaper by my-rice. Do not edit manually.
+// Generated from the current wallpaper and Amane color mode. Do not edit manually.
 layout {
     background-color "transparent"
 
-    // Match the Wallbash colors used by Suzuha.
     focus-ring {
         off
     }
@@ -75,22 +82,15 @@ overview {
     backdrop-color "#${dcol_4xa2}"
 }
 
-// Suzuha controls are loaded as an include, so they also work with an existing Niri config.
-binds {
-    Mod+Space { spawn "$AMANE_BIN" "ipc" "call" "launcher" "toggle"; }
-    Mod+Shift+W { spawn "$AMANE_BIN" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Shift+C { spawn "$AMANE_BIN" "ipc" "call" "control" "toggle"; }
-    Mod+Ctrl+Alt+U { spawn "$AMANE_BIN" "ipc" "call" "utility" "toggle"; }
-    Mod+Ctrl+Alt+L { spawn "$AMANE_BIN" "ipc" "call" "lock"; }
-}
-
-// Suzuha's background layer must be part of Niri's Overview backdrop.
 layer-rule {
     match namespace="^wallpaper$"
     place-within-backdrop true
 }
 EOF
 mv -f "$NIRI_TMP" "$NIRI_THEME"
+
+# Reload the compositor so new gradients/backdrop and forced light/dark mode apply immediately.
+niri msg action reload-config >/dev/null 2>&1 || true
 
 # Amane redraws its windows after an IPC call. The patched Suzuha handler is a no-op.
 if [[ -x "$AMANE_BIN" ]]; then
