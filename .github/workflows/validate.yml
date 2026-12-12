@@ -25,6 +25,7 @@ jobs:
           bash -n scripts/wallbash-watch.sh
           bash -n scripts/remove-cliphist.sh
           bash -n scripts/rsclip-watch.sh
+          bash -n scripts/install-rsclip.sh
           bash -n scripts/wallbash-rsclip-sync.sh
           bash -n scripts/volumecontrol.sh
           bash -n scripts/brightnesscontrol.sh
@@ -36,11 +37,21 @@ jobs:
         run: |
           grep -Fq 'Mod+F { maximize-column; }' config/niri/keybinds.kdl
           grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' config/niri/keybinds.kdl
-          grep -Fq 'spawn "rsclipd" "toggle"' config/niri/keybinds.kdl
+          grep -Fq 'spawn "@HOME@/.local/bin/rsclipd" "toggle"' config/niri/keybinds.kdl
+          grep -Fq 'RSCLIP_VERSION="0.1.26"' scripts/install-rsclip.sh
+          grep -Fq 'cargo build --manifest-path' scripts/install-rsclip.sh
           if grep -Fq 'Mod+F hotkey-overlay-title="Open file manager: Thunar"' config/niri/keybinds.kdl; then
             echo "Thunar must not occupy the default Super+F binding"
             exit 1
           fi
+
+      - name: Verify pinned rsclip CLI compatibility
+        run: |
+          git clone --depth 1 --branch v0.1.26 https://github.com/jR4dh3y/rsclip.git "$RUNNER_TEMP/rsclip"
+          grep -Fq 'version = "0.1.26"' "$RUNNER_TEMP/rsclip/crates/rsclip-ui/Cargo.toml"
+          grep -Fq 'version = "0.1.26"' "$RUNNER_TEMP/rsclip/crates/rsclip-daemon/Cargo.toml"
+          grep -Fq 'Some(cmd @ ("toggle" | "show"))' "$RUNNER_TEMP/rsclip/crates/rsclip-daemon/src/main.rs"
+          grep -Fq 'Some("preload")' "$RUNNER_TEMP/rsclip/crates/rsclip-ui/src/cli.rs"
 
       - name: Check Python syntax
         run: |
