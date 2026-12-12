@@ -67,7 +67,9 @@ update_ini "$HOME/.config/qt6ct/qt6ct.conf" Appearance \
 # GTK 4 and libadwaita read the icon theme through the desktop interface schema.
 if command -v gsettings >/dev/null 2>&1 && \
    gsettings list-schemas | grep -qx 'org.gnome.desktop.interface'; then
-    gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME"
+    if ! gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME"; then
+        printf '[icons] GTK4 icon-theme will be retried when the Niri session starts.\n' >&2
+    fi
 else
     printf '[icons] GTK4 icon-theme schema unavailable; GTK3 settings were still written.\n' >&2
 fi
@@ -78,16 +80,18 @@ if command -v xfconf-query >/dev/null 2>&1; then
         local property="$1"
         local value="$2"
         if xfconf-query -c thunar -p "$property" >/dev/null 2>&1; then
-            xfconf-query -c thunar -p "$property" --set "$value"
+            xfconf-query -c thunar -p "$property" --set "$value" || return 1
         else
-            xfconf-query -c thunar -p "$property" --create --type string --set "$value"
+            xfconf-query -c thunar -p "$property" --create --type string --set "$value" || return 1
         fi
     }
 
-    set_thunar_setting /last-icon-view-zoom-level "50%"
-    set_thunar_setting /last-compact-view-zoom-level "50%"
-    set_thunar_setting /shortcuts-icon-size "16"
-    set_thunar_setting /tree-icon-size "16"
+    if ! set_thunar_setting /last-icon-view-zoom-level "50%" || \
+       ! set_thunar_setting /last-compact-view-zoom-level "50%" || \
+       ! set_thunar_setting /shortcuts-icon-size "16" || \
+       ! set_thunar_setting /tree-icon-size "16"; then
+        printf '[icons] Thunar sizes will be retried when the Niri session starts.\n' >&2
+    fi
 else
     printf '[icons] xfconf-query unavailable; Thunar icon sizing was not changed.\n' >&2
 fi
