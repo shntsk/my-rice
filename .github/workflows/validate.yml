@@ -24,6 +24,7 @@ jobs:
           bash -n scripts/wallbash-kde-sync.sh
           bash -n scripts/wallbash-watch.sh
           bash -n scripts/cliphist.sh
+          bash -n scripts/cliphist-watch.sh
           bash -n scripts/volumecontrol.sh
           bash -n scripts/brightnesscontrol.sh
           bash -n scripts/keyboardswitch.sh
