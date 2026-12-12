@@ -39,7 +39,6 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 | `Mod+Comma` | Suzuha settings |
 | `Mod+M` | Suzuha audio mixer |
 | `Mod+O` | Niri Overview |
-| `Mod+X` | Close window |
 | `Mod+H/J/K/L` | Focus columns/windows |
 | `Mod+Shift+H/J/K/L` | Move columns/windows |
 | `Mod+Alt+J/K` | Move window between workspaces |
