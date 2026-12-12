@@ -6,7 +6,7 @@ binds {
     Mod+Slash { show-hotkey-overlay; }
 
     // Applications and Amane panels
-    Mod+Q hotkey-overlay-title="Open terminal: Kitty" { spawn "kitty"; }
+    Mod+T hotkey-overlay-title="Open terminal: Kitty" { spawn "kitty"; }
     Mod+E hotkey-overlay-title="Open browser: Brave" { spawn "brave"; }
     Mod+F hotkey-overlay-title="Open file manager: Thunar" { spawn "thunar"; }
     Mod+A hotkey-overlay-title="Amane application launcher" { spawn "@AMANE_BIN@" "ipc" "call" "launcher" "toggle"; }
@@ -30,7 +30,7 @@ binds {
 
     // Window and workspace navigation (same layout as 0xrinful/dotfiles)
     Mod+O repeat=false { toggle-overview; }
-    Mod+X { close-window; }
+    Mod+Q { close-window; }
 
     Mod+H { focus-column-left; }
     Mod+J { focus-window-or-workspace-down; }
