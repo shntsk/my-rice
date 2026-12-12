@@ -36,7 +36,7 @@ store_current_selection() {
 # The watcher only sees changes after it starts. Seed selections that already
 # exist so opening the picker immediately after login does not look empty.
 store_current_selection "clipboard" wl-paste
-store_current_selection "primary selection" wl-paste --primary
+store_current_selection "primary" wl-paste --primary
 
 wl-paste --type text --watch cliphist store &
 pids+=("$!")
