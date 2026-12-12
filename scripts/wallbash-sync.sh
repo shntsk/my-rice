@@ -72,7 +72,7 @@ if command -v gsettings >/dev/null 2>&1 && \
         *)     SYSTEM_COLOR_SCHEME="default" ;;
     esac
     if ! gsettings set org.gnome.desktop.interface color-scheme "$SYSTEM_COLOR_SCHEME"; then
-        printf '[wallbash] Could not publish system color-scheme for Qt applications.\\n' >&2
+        printf '[wallbash] Could not publish system color-scheme for Qt applications.\n' >&2
     fi
 fi
 
