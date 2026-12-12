@@ -8,7 +8,7 @@ STATE_DIR="$HOME/.local/state/amane"
 SELECTION_FILE="$STATE_DIR/wallpaper-selection"
 WATCH_DIR="$(dirname "$SELECTION_FILE")"
 WATCH_NAME="$(basename "$SELECTION_FILE")"
-WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
+WALLPAPER_DIR="$HOME/Pictures/Wallpapers/MystiaFin"
 SYNC="$HOME/.local/bin/wallbash-sync.sh"
 
 mkdir -p "$WATCH_DIR" "$WALLPAPER_DIR"
@@ -48,8 +48,8 @@ inotifywait --monitor --quiet \
     --event close_write,create,moved_to \
     --format '%f' "$WATCH_DIR" |
 while IFS= read -r changed; do
-    if [[ "$changed" == "$WATCH_NAME" ]]; then
-        # Let the writer finish before reading the selected path.
+    if [[ "$changed" == "$WATCH_NAME" || "$changed" == "settings" ]]; then
+        # The settings file also changes when Amane's color mode is switched.
         sleep 0.25
         sync_current
     fi
