@@ -11,7 +11,7 @@ NIRI_DIR="$HOME/.config/niri"
 NIRI_THEME="$NIRI_DIR/wallbash.kdl"
 CACHE_PREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/my-rice/wallpaper"
 
-WALLPAPER="$1"
+WALLPAPER="${1:-}"
 if [[ -z "$WALLPAPER" ]]; then
     [[ -f "$SELECTION_FILE" ]] || exit 0
     WALLPAPER="$(<"$SELECTION_FILE")"
