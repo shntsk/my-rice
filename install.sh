@@ -8,6 +8,7 @@ IFS=$'\n\t'
 
 readonly SUZUHA_REPO="https://github.com/MystiaFin/suzuha.git"
 readonly AMANE_REPO="https://github.com/MystiaFin/amane.git"
+readonly AMANE_BRANCH="dev" # Suzuha uses AudioApp from Amane dev.
 readonly STAMP="$(date +%Y%m%d-%H%M%S)"
 readonly BACKUP_ROOT="$HOME/.local/share/my-rice-backup/$STAMP"
 readonly SRC_ROOT="$HOME/src"
@@ -150,23 +151,30 @@ say "Instalando xwayland-satellite"
 "$PARU_BIN" -S --needed --noconfirm xwayland-satellite || \
     warn "xwayland-satellite nao foi instalado. Aplicativos XWayland podem precisar dele."
 
-say "Instalando Amane"
+say "Instalando Amane (branch dev, necessaria para o Suzuha)"
 mkdir -p "$SRC_ROOT"
 if [[ -e "$AMANE_SRC" && ! -d "$AMANE_SRC/.git" ]]; then
     backup_path "$AMANE_SRC"
 fi
 if [[ -d "$AMANE_SRC/.git" ]]; then
-    git -C "$AMANE_SRC" pull --ff-only
+    git -C "$AMANE_SRC" fetch origin "$AMANE_BRANCH"
+    if git -C "$AMANE_SRC" show-ref --verify --quiet "refs/heads/$AMANE_BRANCH"; then
+        git -C "$AMANE_SRC" switch "$AMANE_BRANCH"
+    else
+        git -C "$AMANE_SRC" switch --track -c "$AMANE_BRANCH" "origin/$AMANE_BRANCH"
+    fi
+    git -C "$AMANE_SRC" pull --ff-only origin "$AMANE_BRANCH"
 else
-    git clone "$AMANE_REPO" "$AMANE_SRC"
+    git clone --branch "$AMANE_BRANCH" --single-branch "$AMANE_REPO" "$AMANE_SRC"
 fi
 (
     cd "$AMANE_SRC"
-    cargo install --path cli
+    # The Amane CLI embeds its library; --force replaces the previously installed binary.
+    cargo install --path cli --force
 )
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 command -v amane >/dev/null 2>&1 || die "Comando amane nao encontrado depois da compilacao."
-ok "Amane instalado."
+ok "Amane instalado da branch $AMANE_BRANCH."
 
 say "Instalando fontes do Suzuha"
 FONT_DIR="$HOME/.local/share/fonts"
