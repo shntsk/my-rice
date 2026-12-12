@@ -337,7 +337,7 @@ fi
 
 SUZUHA_COMMIT="$(git -C "$SUZUHA_SRC" rev-parse HEAD)"
 SUZUHA_SOURCE_HASH="$(
-    git -C "$SUZUHA_SRC" rev-parse HEAD:src HEAD:shaders HEAD:cava.conf HEAD:Cargo.toml HEAD:Cargo.lock |
+    git -C "$SUZUHA_SRC" rev-parse HEAD:src HEAD:shaders HEAD:cava.conf HEAD:Cargo.lock |
         sha256sum | cut -d' ' -f1
 )"
 PATCH_HASH="$(sha256sum "$SCRIPT_DIR/patches/suzuha-wallbash.py" | cut -d' ' -f1)"
