@@ -129,7 +129,7 @@ PACKAGES=(
     xdg-utils xdg-user-dirs
     polkit polkit-gnome gnome-keyring
     ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols
-    noto-fonts noto-fonts-emoji
+    noto-fonts noto-fonts-emoji gsettings-desktop-schemas
     brightnessctl playerctl wl-clipboard grim slurp fuzzel cliphist hyprpicker
     thunar fastfetch btop mpv
     cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
