@@ -10,7 +10,7 @@ binds {
     Mod+E hotkey-overlay-title="Open browser: Brave" { spawn "brave"; }
     Mod+N hotkey-overlay-title="Open file manager: Thunar" { spawn "thunar"; }
     Mod+A hotkey-overlay-title="Amane application launcher" { spawn "@AMANE_BIN@" "ipc" "call" "launcher" "toggle"; }
-    Mod+V hotkey-overlay-title="Clipboard history" { spawn "@HOME@/.local/bin/cliphist.sh"; }
+    Mod+V hotkey-overlay-title="Clipboard history" { spawn "rsclipd" "toggle"; }
     Mod+Shift+W hotkey-overlay-title="Suzuha wallpaper picker" { spawn "@AMANE_BIN@" "ipc" "call" "wallpaper" "toggle"; }
     Mod+Shift+C hotkey-overlay-title="Suzuha control center" { spawn "@AMANE_BIN@" "ipc" "call" "control" "toggle"; }
     Mod+Ctrl+Alt+U hotkey-overlay-title="Suzuha utilities" { spawn "@AMANE_BIN@" "ipc" "call" "utility" "toggle"; }
