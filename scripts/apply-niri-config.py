@@ -97,6 +97,7 @@ def main() -> None:
         f'spawn-at-startup "{Path.home()}/.local/bin/my-rice-session-init.sh"',
         'include "wallbash.kdl"',
         'include "keybinds.kdl"',
+        'include "window-rules.kdl"',
     ]
 
     active = {
