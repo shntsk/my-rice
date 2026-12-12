@@ -659,6 +659,7 @@ command -v swayosd-client >/dev/null 2>&1 || die "swayosd-client não foi instal
 [[ -x "$HOME/.local/bin/wallbash-swayosd-sync.sh" ]] || die "O sincronizador de tema do SwayOSD não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclipd.service" ]] || die "O serviço rsclipd não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclip-ui.service" ]] || die "O serviço visual do rsclip não foi instalado."
+[[ -f "$HOME/.config/systemd/user/swayosd.service" ]] || die "O serviço SwayOSD não foi instalado."
 grep -Fq 'Mod+V hotkey-overlay-title="Clipboard history"' "$NIRI_KEYBINDS" || die "Super+V não está configurado para o histórico do rsclip."
 grep -Fq "spawn \"$HOME/.local/bin/rsclipd\" \"toggle\"" "$NIRI_KEYBINDS" || die "Super+V não está conectado ao rsclipd v$RSCLIP_VERSION."
 grep -Fq 'Mod+O repeat=false { toggle-overview; }' "$NIRI_KEYBINDS" || die "Super+O não está configurado para a Overview."
