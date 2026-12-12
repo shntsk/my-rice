@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-RSCLIPD="/usr/bin/rsclipd"
+RSCLIPD="$HOME/.local/bin/rsclipd"
 command -v wl-paste >/dev/null 2>&1 || {
     printf '[rsclip] wl-paste não encontrado.\n' >&2
     exit 1
