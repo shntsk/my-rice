@@ -115,6 +115,9 @@ On the first managed installation, GTK and terminal integrations are enabled in 
 
 - **GTK 3/4 and libadwaita:** Suzuha generates corresponding light and dark GTK themes, updates the desktop `color-scheme` preference through dconf, and refreshes the GTK 4 stylesheet link.
 - **Kitty:** Suzuha writes its generated palette to `~/.local/state/amane/terminal-colors-kitty.conf`; the installed Kitty config includes that file and allows Amane to recolor running Kitty windows.
+- **Telegram Desktop (Qt):** whenever Wallbash changes, `wallbash-sync.sh` publishes the resolved `prefer-dark` / `prefer-light` mode through `org.gnome.desktop.interface color-scheme`, which the XDG desktop portal exposes to Qt applications. In Telegram, enable **Settings → Chat Settings → Auto-Night Mode → Follow System** to use it. This controls Telegram's chat theme, not its entire custom UI.
+
+Telegram's **System Accent Color** option can only use an accent exposed by its Qt platform theme. Telegram's bundled Linux `QGtk3Theme` backend does not currently expose the desktop accent reliably, so Suzuha's wallpaper accent cannot be guaranteed to sync automatically. This is a Telegram/Qt integration limitation, not a missing Wallbash setting. The accent can still be selected manually in Telegram's chat theme settings.
 
 Other integrations (tmux, Neovim, Vesktop, Spotify, btop and Cava) remain opt-in under **Suzuha → Settings → Integrations**. Not every application honors the desktop color-scheme preference; the exact behavior depends on the application.
 
