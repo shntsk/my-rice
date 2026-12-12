@@ -120,6 +120,42 @@ fn parse_wallbash_color(value: &str) -> Option<Color> {
     theme_path.write_text(theme)
 
 main = main_path.read_text()
+
+# Expose Suzuha's built-in power panel through Amane IPC for the reference keybind.
+power_marker = "fn my_rice_power_ipc(arguments: &[String]) -> String {"
+if power_marker not in main:
+    main_anchor = "fn main() {"
+    power_handler = """fn my_rice_power_ipc(arguments: &[String]) -> String {
+    let command = arguments.first().map(String::as_str).unwrap_or("toggle");
+    let shown = overlay::Overlay::read().power_menu.shown;
+    let wanted = match command {
+        "show" => true,
+        "hide" => false,
+        _ => !shown,
+    };
+
+    if wanted != shown {
+        overlay::Overlay::toggle_power_menu();
+    }
+
+    String::from("ok")
+}
+
+"""
+    if main_anchor not in main:
+        raise SystemExit("Suzuha main.rs changed: cannot locate main() for power IPC.")
+    main = main.replace(main_anchor, power_handler + main_anchor, 1)
+
+if '.ipc("power", my_rice_power_ipc)' not in main:
+    run_anchor = "        .run();"
+    if run_anchor not in main:
+        raise SystemExit("Suzuha main.rs changed: cannot locate App::run() for power IPC.")
+    main = main.replace(
+        run_anchor,
+        '        .ipc("power", my_rice_power_ipc)\n' + run_anchor,
+        1,
+    )
+
 handler_marker = "fn wallbash_updated(_: &[String]) -> String {"
 if handler_marker not in main:
     main_anchor = "fn main() {"
