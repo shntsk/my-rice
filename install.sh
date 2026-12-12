@@ -131,6 +131,7 @@ PACKAGES=(
     polkit polkit-gnome gnome-keyring
     ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols
     noto-fonts noto-fonts-emoji gsettings-desktop-schemas
+    tela-circle-icon-theme-dracula qt6ct xfconf
     brightnessctl playerctl wl-clipboard grim slurp fuzzel cliphist hyprpicker
     thunar fastfetch btop mpv
     cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
@@ -565,6 +566,10 @@ install -Dm755 "$SCRIPT_DIR/scripts/volumecontrol.sh" "$HOME/.local/bin/volumeco
 install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brightnesscontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/keyboardswitch.sh" "$HOME/.local/bin/keyboardswitch.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/session-init.sh" "$HOME/.local/bin/my-rice-session-init.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/apply-icon-theme.sh" "$HOME/.local/bin/my-rice-icon-theme.sh"
+
+say "Aplicando tema de ícones consistente e reduzindo ícones do Thunar"
+"$HOME/.local/bin/my-rice-icon-theme.sh"
 
 if [[ -f "$NIRI_CONFIG" ]]; then
     if [[ ! -f "$STATE_DIR/niri-config-original-backed-up" ]]; then
@@ -589,6 +594,10 @@ grep -Fqx 'include "keybinds.kdl"' "$NIRI_CONFIG" || die "O include keybinds.kdl
 grep -Fqx 'include "window-rules.kdl"' "$NIRI_CONFIG" || die "O include window-rules.kdl não foi aplicado ao Niri."
 [[ -s "$NIRI_KEYBINDS" ]] || die "Arquivo de keybinds do Niri ausente."
 [[ -s "$NIRI_WINDOW_RULES" ]] || die "Arquivo de regras visuais do Niri ausente."
+grep -Fq 'Mod+T hotkey-overlay-title="Open terminal: Kitty"' "$NIRI_KEYBINDS" || die "Super+T não está configurado para abrir o terminal."
+grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está configurado para fechar a janela."
+grep -Fq 'Mod+O repeat=false { toggle-overview; }' "$NIRI_KEYBINDS" || die "Super+O não está configurado para a Overview."
+grep -Fq 'QT_QPA_PLATFORMTHEME "qt6ct"' "$NIRI_CONFIG" || die "O tema de ícones Qt6 não foi conectado ao Niri."
 grep -Fqx 'prefer-no-csd' "$NIRI_WINDOW_RULES" || die "A preferência sem decoração CSD não foi instalada."
 grep -Fq 'geometry-corner-radius 10' "$NIRI_WINDOW_RULES" || die "O arredondamento das janelas não foi instalado."
 grep -Fq 'clip-to-geometry true' "$NIRI_WINDOW_RULES" || die "O recorte dos cantos arredondados não foi instalado."
