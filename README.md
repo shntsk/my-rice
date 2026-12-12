@@ -28,7 +28,8 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 | `Mod+T` | Kitty terminal |
 | `Mod+Q` | Close window |
 | `Mod+E` | Brave Browser |
-| `Mod+F` | Thunar |
+| `Mod+F` | Maximize column (Niri default) |
+| `Mod+N` | Thunar |
 | `Mod+A` | Suzuha launcher |
 | `Mod+V` | Clipboard history (cliphist + Fuzzel) |
 | `Mod+Shift+W` | Suzuha wallpaper picker |
@@ -47,7 +48,7 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 | `Mod+R` | Cycle column width |
 | `Mod+Shift+R` | Cycle window height |
 | `Mod+Ctrl+R` | Reset window height |
-| `Mod+W` | Maximize column |
+| `Mod+Shift+F` | Fullscreen window |
 | `Alt+Return` | Fullscreen |
 | `Mod+Minus/Equal` | Adjust column width |
 | `Mod+Shift+Minus/Equal` | Adjust window height |
