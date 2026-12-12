@@ -15,7 +15,7 @@ chmod +x install.sh
 
 The installer requests sudo once and refreshes the sudo ticket during the installation.
 
-It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, NetworkManager, Bluetooth, Ly, Niri, `paru`, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
+It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, NetworkManager, Bluetooth, Ly, Niri, `paru`, `rsclip-bin`, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
 
 Existing files replaced by the installer are backed up under `~/.local/share/my-rice-backup/`. The Niri migration keeps your other compositor settings but replaces the root `binds {}` block with the managed keybind include.
 
@@ -31,7 +31,7 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 | `Mod+F` | Maximize column (Niri default) |
 | `Mod+N` | Thunar |
 | `Mod+A` | Suzuha launcher |
-| `Mod+V` | Clipboard history (cliphist + Fuzzel, Wallbash accent) |
+| `Mod+V` | rsclip clipboard history (resident GTK4 overlay) |
 | `Mod+Shift+W` | Suzuha wallpaper picker |
 | `Mod+Shift+C` | Suzuha control center |
 | `Mod+Ctrl+Alt+U` | Suzuha utilities |
@@ -59,7 +59,7 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 | `Mod+Escape` | Quit Niri |
 | `Mod+F1` | Power off monitors |
 
-The clipboard history uses a user service that imports any text already present in the regular and primary Wayland selections when it starts, then watches both selections for new copies with `wl-paste`. Text entries are stored in `cliphist` and shown in a Fuzzel picker themed from the current Wallbash light/dark mode and accent.\n\nThe dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
+The clipboard history uses [rsclip](https://github.com/jR4dh3y/rsclip), a Rust/GTK4 Wayland manager. `rsclipd.service` captures text, PNG images and file references into a SQLite database; `rsclip-ui.service` preloads the resident history overlay. `Mod+V` calls `rsclipd toggle`, which communicates with the resident UI without repeatedly starting GTK. The overlay supports search, filters, previews, pins, OCR, links, colors and a separate masked Secrets view. Its dark graphite palette follows the wallpaper accent and Suzuha Light/Dark mode through Wallbash.\n\nThe installer disables the old `my-rice-cliphist.service`, removes its helper scripts and uninstalls the `cliphist` package. The previous cliphist cache is intentionally left untouched so its old history is not deleted.\n\nThe dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brightnessctl`. The Amane IPC targets are documented in the [Suzuha README](https://github.com/MystiaFin/suzuha#ipc).
 
 The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
 
@@ -149,4 +149,4 @@ The GitHub Actions workflow checks Bash/Python syntax, Niri config migration, pa
 | Shared palette state | `~/.local/state/amane/wallbash-palette` |
 | Suzuha wallpaper selection | `~/.local/state/amane/wallpaper-selection` |
 | Wallpapers | `~/Pictures/Wallpapers/MystiaFin` |
-| Wallpaper watcher | `my-rice-wallbash.service` |
+| Wallpaper watcher | `my-rice-wallbash.service` |\n| Clipboard daemon | `rsclipd.service` |\n| Clipboard overlay preloader | `rsclip-ui.service` |\n| Clipboard database | `~/.local/state/rsclip/rsclip.db` |\n| Clipboard config | `~/.config/rsclip/config.toml` |
