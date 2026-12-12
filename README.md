@@ -62,6 +62,18 @@ The dedicated XF86 audio and brightness keys use PipeWire/WirePlumber and `brigh
 
 The managed keybindings live in `config/niri/keybinds.kdl` in this repository and are installed to `~/.config/niri/keybinds.kdl`.
 
+## Window appearance
+
+The installer loads `config/niri/window-rules.kdl` as a dedicated Niri include, based on the appearance rules in [0xrinful/dotfiles](https://github.com/0xrinful/dotfiles):
+
+- `prefer-no-csd` asks supported applications not to draw their own client-side titlebars/decorations.
+- Every window gets a 10 px corner radius with `clip-to-geometry true`, so its contents are clipped to the rounded shape.
+- Kitty uses 85% opacity when unfocused and 95% when focused.
+- Brave uses 95% opacity and disables drawing its border with the background.
+- Thunar uses 90% opacity.
+
+Opacity and titlebar behavior depend on each application's Wayland support. Applications that ignore the no-CSD preference may still draw their own decorations.
+
 ## Wallpaper collection
 
 The installer clones [MystiaFin/Wallpapers](https://github.com/MystiaFin/Wallpapers) into:
