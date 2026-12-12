@@ -156,6 +156,7 @@ The GitHub Actions workflow checks Bash/Python syntax, Niri config migration, pa
 | Suzuha wallpaper selection | `~/.local/state/amane/wallpaper-selection` |
 | Wallpapers | `~/Pictures/Wallpapers/MystiaFin` |
 | Wallpaper watcher | `my-rice-wallbash.service` |
-| Clipboard daemon | `rsclipd.service` |\n| Clipboard overlay preloader | `rsclip-ui.service` |
+| Clipboard daemon | `rsclipd.service` |
+| Clipboard overlay preloader | `rsclip-ui.service` |
 | Clipboard database | `~/.local/state/rsclip/rsclip.db` |
 | Clipboard config | `~/.config/rsclip/config.toml` |
