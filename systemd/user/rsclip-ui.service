@@ -6,7 +6,7 @@ ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/rsclip preload
+ExecStart=%h/.local/bin/rsclip preload
 Restart=on-failure
 RestartSec=2
 

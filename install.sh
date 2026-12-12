@@ -13,6 +13,7 @@ readonly WALLPAPER_BRANCH="main"
 readonly AMANE_BRANCH="dev"
 readonly SUZUHA_BRANCH="main"
 readonly WALLBASH_PATCH_VERSION="3"
+readonly RSCLIP_VERSION="0.1.26"
 
 readonly STAMP="$(date +%Y%m%d-%H%M%S)"
 readonly BACKUP_ROOT="$HOME/.local/share/my-rice-backup/$STAMP"
@@ -136,6 +137,7 @@ PACKAGES=(
     thunar fastfetch btop mpv
     cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
     jq ripgrep unzip zip 7zip pciutils
+    gtk4 gtk4-layer-shell gtksourceview5
 )
 sudo pacman -Syu --needed --noconfirm "${PACKAGES[@]}"
 ok "Pacotes verificados; os já instalados foram ignorados."
@@ -171,14 +173,10 @@ else
 fi
 command -v paru >/dev/null 2>&1 || die "paru não foi instalado."
 
-say "Instalando rsclip"
-if pacman -Q rsclip-bin >/dev/null 2>&1; then
-    skip "rsclip-bin já está instalado."
-else
-    paru -S --needed --noconfirm rsclip-bin
-fi
-[[ -x /usr/bin/rsclip ]] || die "O binário /usr/bin/rsclip não foi instalado."
-[[ -x /usr/bin/rsclipd ]] || die "O binário /usr/bin/rsclipd não foi instalado."
+say "Instalando rsclip v$RSCLIP_VERSION"
+bash "$SCRIPT_DIR/scripts/install-rsclip.sh"
+[[ -x "$HOME/.local/bin/rsclip" ]] || die "O binário local rsclip não foi instalado."
+[[ -x "$HOME/.local/bin/rsclipd" ]] || die "O binário local rsclipd não foi instalado."
 
 say "Removendo a integração antiga do cliphist"
 bash "$SCRIPT_DIR/scripts/remove-cliphist.sh"
@@ -627,13 +625,13 @@ grep -Fq 'Mod+T hotkey-overlay-title="Open terminal: Kitty"' "$NIRI_KEYBINDS" ||
 grep -Fq 'Mod+F { maximize-column; }' "$NIRI_KEYBINDS" || die "Super+F não está configurado para maximizar/redimensionar a coluna."
 grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' "$NIRI_KEYBINDS" || die "Super+N não está configurado para abrir o Thunar."
 grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está configurado para fechar a janela."
-command -v rsclip >/dev/null 2>&1 || die "O binário rsclip não foi encontrado."
-command -v rsclipd >/dev/null 2>&1 || die "O binário rsclipd não foi encontrado."
+[[ -x "$HOME/.local/bin/rsclip" ]] || die "O binário rsclip não foi encontrado."
+[[ -x "$HOME/.local/bin/rsclipd" ]] || die "O binário rsclipd não foi encontrado."
 [[ -x "$HOME/.local/bin/rsclip-watch.sh" ]] || die "O watcher inicial do rsclip não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclipd.service" ]] || die "O serviço rsclipd não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclip-ui.service" ]] || die "O serviço visual do rsclip não foi instalado."
 grep -Fq 'Mod+V hotkey-overlay-title="Clipboard history"' "$NIRI_KEYBINDS" || die "Super+V não está configurado para o histórico do rsclip."
-grep -Fq 'spawn "rsclipd" "toggle"' "$NIRI_KEYBINDS" || die "Super+V não está conectado ao rsclipd."
+grep -Fq "spawn \"$HOME/.local/bin/rsclipd\" \"toggle\"" "$NIRI_KEYBINDS" || die "Super+V não está conectado ao rsclipd v$RSCLIP_VERSION."
 grep -Fq 'Mod+O repeat=false { toggle-overview; }' "$NIRI_KEYBINDS" || die "Super+O não está configurado para a Overview."
 grep -Fq 'QT_QPA_PLATFORMTHEME "kde"' "$NIRI_CONFIG" || die "A integração de cores KDE/KColorScheme não foi conectada ao Niri."
 grep -Fqx 'prefer-no-csd' "$NIRI_WINDOW_RULES" || die "A preferência sem decoração CSD não foi instalada."
