@@ -6,5 +6,10 @@ variables=(WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE)
 [[ -n "${NIRI_SOCKET:-}" ]] && variables+=(NIRI_SOCKET)
 systemctl --user import-environment "${variables[@]}" 2>/dev/null || true
 
+# Reapply GTK4 and Thunar preferences now that the graphical session bus is available.
+if [[ -x "$HOME/.local/bin/my-rice-icon-theme.sh" ]]; then
+    "$HOME/.local/bin/my-rice-icon-theme.sh" || true
+fi
+
 systemctl --user restart my-rice-wallbash.service 2>/dev/null || true
 "$HOME/.local/bin/wallbash-sync.sh" >/dev/null 2>&1 || true
