@@ -399,6 +399,19 @@ layer-rule {
 EOF_THEME
 fi
 
+# Migrate generated theme bindings from PATH lookup to the absolute Cargo binary path.
+python3 - "$NIRI_THEME" "$AMANE_BIN" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+amane_bin = sys.argv[2]
+if path.exists():
+    text = path.read_text()
+    text = text.replace('spawn "amane"', f'spawn "{amane_bin}"')
+    path.write_text(text)
+PY
+
 if [[ ! -f "$NIRI_CONFIG" ]]; then
     cat > "$NIRI_CONFIG" <<'EOF_NIRI'
 spawn-at-startup "amane" "run"
