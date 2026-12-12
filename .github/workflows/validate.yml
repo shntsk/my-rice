@@ -1,0 +1,35 @@
+name: Validate rice installer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout my-rice
+        uses: actions/checkout@v4
+
+      - name: Check Bash syntax
+        run: |
+          bash -n install.sh
+          bash -n scripts/wallbash-colors.sh
+          bash -n scripts/wallbash-sync.sh
+          bash -n scripts/wallbash-watch.sh
+
+      - name: Check Python syntax
+        run: python3 -m py_compile patches/suzuha-wallbash.py
+
+      - name: Apply the Suzuha patch twice
+        run: |
+          git clone --depth 1 https://github.com/MystiaFin/suzuha.git "$RUNNER_TEMP/suzuha"
+          python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
+          python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
+          grep -q 'MY-RICE WALLBASH PALETTE INTEGRATION' "$RUNNER_TEMP/suzuha/src/theme.rs"
+          grep -q '.ipc("wallbash", wallbash_updated)' "$RUNNER_TEMP/suzuha/src/main.rs"
