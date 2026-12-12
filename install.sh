@@ -172,13 +172,13 @@ fi
 command -v paru >/dev/null 2>&1 || die "paru não foi instalado."
 
 say "Instalando rsclip"
-if command -v rsclip >/dev/null 2>&1 && command -v rsclipd >/dev/null 2>&1; then
-    skip "rsclip já está instalado."
+if pacman -Q rsclip-bin >/dev/null 2>&1; then
+    skip "rsclip-bin já está instalado."
 else
     paru -S --needed --noconfirm rsclip-bin
 fi
-command -v rsclip >/dev/null 2>&1 || die "rsclip não foi instalado."
-command -v rsclipd >/dev/null 2>&1 || die "rsclipd não foi instalado."
+[[ -x /usr/bin/rsclip ]] || die "O binário /usr/bin/rsclip não foi instalado."
+[[ -x /usr/bin/rsclipd ]] || die "O binário /usr/bin/rsclipd não foi instalado."
 
 say "Removendo a integração antiga do cliphist"
 bash "$SCRIPT_DIR/scripts/remove-cliphist.sh"
@@ -575,6 +575,7 @@ printf '%s\n' "$KEYBINDS_HASH" > "$KEYBINDS_MARKER"
 rm -f "$KEYBINDS_TMP"
 
 # Install helpers and resident rsclip services referenced by the keybinds.
+install -Dm755 "$SCRIPT_DIR/scripts/rsclip-watch.sh" "$HOME/.local/bin/rsclip-watch.sh"
 install -Dm644 "$SCRIPT_DIR/systemd/user/rsclipd.service" \
     "$HOME/.config/systemd/user/rsclipd.service"
 install -Dm644 "$SCRIPT_DIR/systemd/user/rsclip-ui.service" \
@@ -628,6 +629,7 @@ grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' "$NIRI_KEYBIND
 grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está configurado para fechar a janela."
 command -v rsclip >/dev/null 2>&1 || die "O binário rsclip não foi encontrado."
 command -v rsclipd >/dev/null 2>&1 || die "O binário rsclipd não foi encontrado."
+[[ -x "$HOME/.local/bin/rsclip-watch.sh" ]] || die "O watcher inicial do rsclip não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclipd.service" ]] || die "O serviço rsclipd não foi instalado."
 [[ -f "$HOME/.config/systemd/user/rsclip-ui.service" ]] || die "O serviço visual do rsclip não foi instalado."
 grep -Fq 'Mod+V hotkey-overlay-title="Clipboard history"' "$NIRI_KEYBINDS" || die "Super+V não está configurado para o histórico do rsclip."
