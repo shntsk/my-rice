@@ -12,9 +12,13 @@ if [[ -x "$HOME/.local/bin/my-rice-icon-theme.sh" ]]; then
 fi
 
 systemctl --user restart my-rice-wallbash.service 2>/dev/null || true
-if ! systemctl --user start rsclipd.service rsclip-ui.service; then
-    printf '[rsclip] Não foi possível iniciar os serviços. Estado atual:\n' >&2
-    systemctl --user --no-pager --full status rsclipd.service rsclip-ui.service >&2 || true
+if ! systemctl --user restart rsclipd.service; then
+    printf '[rsclip] Não foi possível reiniciar o watcher. Estado atual:\n' >&2
+    systemctl --user --no-pager --full status rsclipd.service >&2 || true
+fi
+if ! systemctl --user start rsclip-ui.service; then
+    printf '[rsclip] Não foi possível iniciar a interface. Estado atual:\n' >&2
+    systemctl --user --no-pager --full status rsclip-ui.service >&2 || true
 fi
 "$HOME/.local/bin/wallbash-sync.sh" >/dev/null 2>&1 || true
 

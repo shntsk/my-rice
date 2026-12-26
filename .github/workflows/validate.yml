@@ -45,6 +45,16 @@ jobs:
             exit 1
           fi
 
+      - name: Ensure rsclip ignores primary selection
+        run: |
+          if grep -Eq -- '--primary|PRIMARY_PID|watch_primary' scripts/rsclip-watch.sh; then
+            echo "The clipboard watcher must not capture the primary selection"
+            exit 1
+          fi
+          grep -Fq 'wl-paste --type "$wl_type" --no-newline' scripts/rsclip-watch.sh
+          grep -Fq '"$RSCLIPD" watch &' scripts/rsclip-watch.sh
+          grep -Fq 'systemctl --user restart rsclipd.service' scripts/session-init.sh
+
       - name: Verify pinned rsclip CLI compatibility
         run: |
           git clone --depth 1 --branch v0.1.26 https://github.com/jR4dh3y/rsclip.git "$RUNNER_TEMP/rsclip"
