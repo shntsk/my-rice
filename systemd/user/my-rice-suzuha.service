@@ -1,0 +1,20 @@
+[Unit]
+Description=Suzuha desktop shell (Amane)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+# amane run detaches and discards stderr. Track the compiled shell itself.
+Type=exec
+ExecStart=/usr/bin/bash -c 'exec "$${XDG_CACHE_HOME:-$$HOME/.cache}/amane/amane-shell"'
+Environment=RUST_BACKTRACE=1
+StandardOutput=journal
+StandardError=journal
+Restart=always
+RestartSec=2
+# Apps started from Suzuha's launcher must survive a shell restart.
+KillMode=process
+TimeoutStopSec=4

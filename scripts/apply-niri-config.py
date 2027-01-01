@@ -132,26 +132,26 @@ def main() -> None:
         return
 
     if len(sys.argv) != 3:
-        raise SystemExit("usage: apply-niri-config.py CONFIG_KDL AMANE_BIN | --strip-binds CONFIG_KDL")
+        raise SystemExit("usage: apply-niri-config.py CONFIG_KDL HELIUM_BIN | --strip-binds CONFIG_KDL")
 
     config = Path(sys.argv[1])
-    amane_bin = sys.argv[2]
+    helium_bin = sys.argv[2]
     if not config.is_file():
         raise SystemExit(f"Niri config not found: {config}")
 
     text = config.read_text()
     text = remove_named_blocks(text, "binds")
     text = ensure_environment_variable(text, "QT_QPA_PLATFORMTHEME", "kde")
+    text = ensure_environment_variable(text, "BROWSER", helium_bin)
 
-    # Remove legacy Amane startup entries before adding the canonical absolute path.
+    # Session init starts the supervised shell after importing the Wayland environment.
     text = re.sub(
-        r'(?m)^[ \t]*spawn-at-startup[ \t]+"[^"]*amane[^"]*"[ \t]+"run"[ \t]*\n?',
+        r'(?m)^[ \t]*spawn-at-startup[ \t]+"(?:[^"\n]*/)?amane"[ \t]+"run"[ \t]*;?[ \t]*(?://[^\n]*)?(?:\n|$)',
         "",
         text,
     )
 
     required = [
-        f'spawn-at-startup "{amane_bin}" "run"',
         'spawn-at-startup "xwayland-satellite"',
         'spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"',
         f'spawn-at-startup "{Path.home()}/.local/bin/my-rice-session-init.sh"',

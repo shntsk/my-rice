@@ -7,17 +7,18 @@ binds {
 
     // Applications and Amane panels
     Mod+T hotkey-overlay-title="Open terminal: Kitty" { spawn "kitty"; }
-    Mod+E hotkey-overlay-title="Open browser: Brave" { spawn "brave"; }
+    Mod+E hotkey-overlay-title="Open browser: Helium" { spawn "@HELIUM_BIN@"; }
     Mod+N hotkey-overlay-title="Open file manager: Thunar" { spawn "thunar"; }
-    Mod+A hotkey-overlay-title="Amane application launcher" { spawn "@AMANE_BIN@" "ipc" "call" "launcher" "toggle"; }
+    Mod+Ctrl+Shift+R repeat=false allow-inhibiting=false hotkey-overlay-title="Restart Suzuha" { spawn "@HOME@/.local/bin/my-rice-session-init.sh" "--restart-suzuha"; }
+    Mod+A hotkey-overlay-title="Amane application launcher" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "launcher" "toggle"; }
     Mod+V hotkey-overlay-title="Clipboard history" { spawn "@HOME@/.local/bin/rsclipd" "toggle"; }
-    Mod+Shift+W hotkey-overlay-title="Suzuha wallpaper picker" { spawn "@AMANE_BIN@" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+Shift+C hotkey-overlay-title="Suzuha control center" { spawn "@AMANE_BIN@" "ipc" "call" "control" "toggle"; }
-    Mod+Ctrl+Alt+U hotkey-overlay-title="Suzuha utilities" { spawn "@AMANE_BIN@" "ipc" "call" "utility" "toggle"; }
-    Mod+Ctrl+Alt+L hotkey-overlay-title="Lock screen" { spawn "@AMANE_BIN@" "ipc" "call" "lock"; }
-    Mod+Backspace hotkey-overlay-title="Suzuha power menu" { spawn "@AMANE_BIN@" "ipc" "call" "power" "toggle"; }
-    Mod+Comma hotkey-overlay-title="Suzuha settings" { spawn "@AMANE_BIN@" "ipc" "call" "settings"; }
-    Mod+M hotkey-overlay-title="Suzuha audio mixer" { spawn "@AMANE_BIN@" "ipc" "call" "mixer"; }
+    Mod+Shift+W hotkey-overlay-title="Suzuha wallpaper picker" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+Shift+C hotkey-overlay-title="Suzuha control center" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "control" "toggle"; }
+    Mod+Ctrl+Alt+U hotkey-overlay-title="Suzuha utilities" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "utility" "toggle"; }
+    Mod+Ctrl+Alt+L hotkey-overlay-title="Lock screen" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "lock"; }
+    Mod+Backspace hotkey-overlay-title="Suzuha power menu" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "power" "toggle"; }
+    Mod+Comma hotkey-overlay-title="Suzuha settings" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "settings"; }
+    Mod+M hotkey-overlay-title="Suzuha audio mixer" repeat=false { spawn "timeout" "5s" "@AMANE_BIN@" "ipc" "call" "mixer"; }
 
     // PipeWire volume and backlight controls
     XF86AudioRaiseVolume allow-when-locked=true { spawn "@HOME@/.local/bin/volumecontrol.sh" "-o" "i"; }
@@ -65,8 +66,8 @@ binds {
     Mod+Shift+R { switch-preset-window-height; }
     Mod+Ctrl+R { reset-window-height; }
     Mod+F { maximize-column; }
-    Mod+Shift+F { fullscreen-window; }
-    Alt+Return { fullscreen-window; }
+    Mod+Shift+F repeat=false cooldown-ms=300 { fullscreen-window; }
+    Alt+Return repeat=false cooldown-ms=300 { fullscreen-window; }
 
     Mod+Minus { set-column-width "-10%"; }
     Mod+Equal { set-column-width "+10%"; }

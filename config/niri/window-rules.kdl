@@ -19,9 +19,9 @@ window-rule {
     opacity 0.95
 }
 
-// Brave replaces Firefox in this setup.
+// Helium
 window-rule {
-    match app-id=r#"(?i)brave"#
+    match app-id=r#"(?i)^(net[.]imput[.])?helium(-browser)?$"#
     draw-border-with-background false
     opacity 0.95
 }

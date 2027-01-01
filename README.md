@@ -15,9 +15,25 @@ chmod +x install.sh
 
 The installer requests sudo once and refreshes the sudo ticket during the installation.
 
-It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, SwayOSD, NetworkManager, Bluetooth, Ly, Niri, `paru`, rsclip v0.1.26 built from its upstream release tag, Brave, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
+It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, SwayOSD, NetworkManager, Bluetooth, Ly, Niri, `paru`, rsclip v0.1.26 built from its upstream release tag, Helium, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
 
 Existing files replaced by the installer are backed up under `~/.local/share/my-rice-backup/`. The Niri migration keeps your other compositor settings but replaces the root `binds {}` block with the managed keybind include.
+
+## Helium
+
+The installer reuses `helium` or `helium-browser` on PATH and installs `helium-browser-bin` with paru if neither exists. It sets Niri's `BROWSER` and `Mod+E` to the detected executable. When a Helium desktop entry is available, HTTP, HTTPS, HTML and XHTML open with Helium. Other browsers and their profiles are left in place.
+
+## Suzuha recovery
+
+Log out of Niri and back in once after upgrading. Session init imports the current Wayland and Niri environment before starting `my-rice-suzuha.service`. The service runs the compiled shell directly so crashes reach the journal. It retries after two seconds, up to five starts in 30 seconds.
+
+The bar can be covered during fullscreen. If it fails to return after leaving fullscreen or panels stop responding, press **Mod+Ctrl+Shift+R**. This resets the restart limit and restarts just Suzuha. Use this shortcut instead of `amane restart`, which would start a separate unmanaged process. Both fullscreen bindings ignore key repeats and have a 300 ms cooldown. Applications using their own fullscreen controls are unaffected.
+
+To inspect a failure from the current boot, run:
+
+```bash
+journalctl --user -u my-rice-suzuha.service -b -n 80 --no-pager
+```
 
 ## Keybindings
 
@@ -27,10 +43,11 @@ The navigation and window-management layout follows [0xrinful/dotfiles](https://
 |---|---|
 | `Mod+T` | Kitty terminal |
 | `Mod+Q` | Close window |
-| `Mod+E` | Brave Browser |
+| `Mod+E` | Helium |
 | `Mod+F` | Maximize column (Niri default) |
 | `Mod+N` | Thunar |
 | `Mod+A` | Suzuha launcher |
+| `Mod+Ctrl+Shift+R` | Restart Suzuha, even if its IPC is stuck |
 | `Mod+V` | rsclip clipboard history (resident GTK4 overlay) |
 | `Mod+Shift+W` | Suzuha wallpaper picker |
 | `Mod+Shift+C` | Suzuha control center |
@@ -84,7 +101,7 @@ The installer loads `config/niri/window-rules.kdl` as a dedicated Niri include, 
 - `prefer-no-csd` asks supported applications not to draw their own client-side titlebars/decorations.
 - Every window gets a 10 px corner radius with `clip-to-geometry true`, so its contents are clipped to the rounded shape.
 - Kitty uses 85% opacity when unfocused and 95% when focused.
-- Brave uses 95% opacity and disables drawing its border with the background.
+- Helium uses 95% opacity and disables drawing its border with the background.
 - Thunar uses 90% opacity.
 
 ## Icons and file manager sizing
@@ -143,7 +160,7 @@ Run the same installer again after pulling this repository:
 ```bash
 cd ~/my-rice
 git pull --ff-only
-./install.sh
+bash install.sh
 ```
 
 Pacman packages, AUR packages and fonts are checked before installation. The Amane CLI check compares the embedded library with the current Amane `dev` source. Suzuha's build fingerprint tracks its Rust source, shaders, CAVA config, Amane library hash and local patch version. Documentation-only changes do not trigger a rebuild; Amane or Suzuha are rebuilt only when their relevant source changes or the compiled shell is missing.
@@ -163,6 +180,7 @@ The GitHub Actions workflow checks Bash/Python syntax, Niri config migration, pa
 | Shared palette state | `~/.local/state/amane/wallbash-palette` |
 | Suzuha wallpaper selection | `~/.local/state/amane/wallpaper-selection` |
 | Wallpapers | `~/Pictures/Wallpapers/MystiaFin` |
+| Suzuha shell | `my-rice-suzuha.service` |
 | Wallpaper watcher | `my-rice-wallbash.service` |
 | Clipboard daemon | `rsclipd.service` |
 | Clipboard overlay preloader | `rsclip-ui.service` |

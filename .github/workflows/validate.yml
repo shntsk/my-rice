@@ -31,6 +31,7 @@ jobs:
           bash -n scripts/brightnesscontrol.sh
           bash -n scripts/keyboardswitch.sh
           bash -n scripts/session-init.sh
+          bash -n scripts/configure-helium.sh
           bash -n scripts/apply-icon-theme.sh
 
       - name: Check managed Niri keybindings
@@ -79,6 +80,11 @@ jobs:
       - name: Test safe Niri config migration
         run: |
           cat > "$RUNNER_TEMP/niri-config.kdl" <<'EOF'
+          spawn-at-startup "/home/test/.cargo/bin/amane" "run"
+          spawn-at-startup "amane" "run" // old shortcut
+          environment {
+              BROWSER "old-browser"
+          }
           layout {
               gaps 8
           }
@@ -91,17 +97,27 @@ jobs:
               default-column-width { proportion 0.5; }
           }
           EOF
-          python3 scripts/apply-niri-config.py "$RUNNER_TEMP/niri-config.kdl" /home/test/.cargo/bin/amane
+          python3 scripts/apply-niri-config.py "$RUNNER_TEMP/niri-config.kdl" /usr/bin/helium
           grep -q 'gaps 8' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'window-rule {' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'include "wallbash.kdl"' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'include "keybinds.kdl"' "$RUNNER_TEMP/niri-config.kdl"
           grep -q 'QT_QPA_PLATFORMTHEME "kde"' "$RUNNER_TEMP/niri-config.kdl"
-          grep -q 'spawn-at-startup "/home/test/.cargo/bin/amane" "run"' "$RUNNER_TEMP/niri-config.kdl"
+          grep -q 'BROWSER "/usr/bin/helium"' "$RUNNER_TEMP/niri-config.kdl"
+          if grep -q 'amane" "run"' "$RUNNER_TEMP/niri-config.kdl"; then exit 1; fi
+          cp "$RUNNER_TEMP/niri-config.kdl" "$RUNNER_TEMP/first.kdl"
+          python3 scripts/apply-niri-config.py "$RUNNER_TEMP/niri-config.kdl" /usr/bin/helium
+          cmp "$RUNNER_TEMP/first.kdl" "$RUNNER_TEMP/niri-config.kdl"
+          test "$(grep -c 'my-rice-session-init.sh' "$RUNNER_TEMP/niri-config.kdl")" = 1
           if grep -q '^binds {' "$RUNNER_TEMP/niri-config.kdl"; then
             echo "Root binds block was not migrated"
             exit 1
           fi
+
+      - name: Check Suzuha startup, recovery and browser selection
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp -d)" systemd-analyze --user verify systemd/user/my-rice-suzuha.service
+          bash tests/session.sh
 
       - name: Apply the Suzuha patch twice
         run: |
