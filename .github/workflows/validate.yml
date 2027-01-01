@@ -10,18 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  tray:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test tray icons and click routing on a private session bus
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y dbus-daemon python3-gi gir1.2-gtk-3.0 libglib2.0-bin
-          export XDG_RUNTIME_DIR="$(mktemp -d)"
-          systemd-analyze --user verify systemd/user/my-rice-tray.service
-          dbus-run-session -- /usr/bin/python3 tests/tray.py
-
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -150,7 +138,8 @@ jobs:
           sudo apt-get install -y \
             build-essential pkg-config libwayland-dev libxkbcommon-dev \
             libfontconfig1-dev libfreetype-dev libexpat1-dev \
-            libvulkan-dev libpulse-dev libpam0g-dev
+            libvulkan-dev libpulse-dev libpam0g-dev \
+            dbus-daemon python3-gi gir1.2-gtk-3.0 libglib2.0-bin
 
       - name: Set up stable Rust
         uses: dtolnay/rust-toolchain@stable
@@ -175,4 +164,13 @@ jobs:
 
           [workspace]
           EOF
-          cargo check --manifest-path "$RUNNER_TEMP/shell-check/Cargo.toml"
+          cat tests/tray.rs >> "$RUNNER_TEMP/shell-check/src/app_tray.rs"
+          CARGO_PROFILE_TEST_DEBUG=0 cargo test --no-run --manifest-path "$RUNNER_TEMP/shell-check/Cargo.toml"
+
+      - name: Test the compiled Suzuha tray against an app on a private bus
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          systemd-analyze --user verify systemd/user/my-rice-tray.service
+          export CARGO_PROFILE_TEST_DEBUG=0
+          export TRAY_TEST_MANIFEST="$RUNNER_TEMP/shell-check/Cargo.toml"
+          dbus-run-session -- /usr/bin/python3 tests/tray.py

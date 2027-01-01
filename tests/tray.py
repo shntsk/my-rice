@@ -41,6 +41,9 @@ seen = []
 
 def method(bus, sender, path, interface, member, args, call):
     seen.append((member, args.unpack()))
+    if member == "Event":
+        properties["Title"] = V("s", "Selected")
+        bus.emit_signal(None, "/Indicator", ITEM, "NewTitle", None)
     if member == "AboutToShow":
         call.return_value(V("(b)", (True,)))
     elif member == "GetLayout":
@@ -97,6 +100,11 @@ try:
     key, png, title = items()[0]
     assert title == "Demo" and key == app.get_unique_name() + "/Indicator"
     assert GdkPixbuf.Pixbuf.new_from_file(png).get_pixels()[:4] == bytes([12, 34, 56, 255])
+    if "TRAY_TEST_MANIFEST" in os.environ:
+        subprocess.run(["cargo", "test", "--offline", "--manifest-path",
+                        os.environ["TRAY_TEST_MANIFEST"], "app_tray::tray_bridge"], check=True, timeout=60)
+        assert any(m == "Event" and a[:2] == (4, "clicked") for m, a in seen)
+        seen.clear()
     for button, member in [("left", "Activate"), ("middle", "SecondaryActivate")]:
         assert invoke("Open", V("(ssi)", (key, button, 0))) == ([],)
         wait_for(lambda: (member, (0, 0)) in seen)

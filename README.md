@@ -17,11 +17,32 @@ The installer requests sudo once and refreshes the sudo ticket during the instal
 
 It installs the CachyOS/Arch packages, detected Intel graphics stack, PipeWire, SwayOSD, NetworkManager, Bluetooth, Ly, Niri, `paru`, rsclip v0.1.26 built from its upstream release tag, Helium, Amane and Suzuha. Amane is built from its `dev` branch because Suzuha's per-application mixer uses the newer `AudioApp` API.
 
-Existing files replaced by the installer are backed up under `~/.local/share/my-rice-backup/`. The Niri migration keeps your other compositor settings but replaces the root `binds {}` block with the managed keybind include.
+Existing files replaced by the installer are backed up under `~/.local/share/my-rice-backup/`. The Niri migration replaces the root `binds {}` block with the managed keybind include and configures session startup, browser, KDE integration and touchpad taps.
 
 ## Helium
 
 The installer reuses `helium` or `helium-browser` on PATH and installs `helium-browser-bin` with paru if neither exists. It sets Niri's `BROWSER` and `Mod+E` to the detected executable. When a Helium desktop entry is available, HTTP, HTTPS, HTML and XHTML open with Helium. Other browsers and their profiles are left in place.
+
+## Application tray and touchpad
+
+The installer adds an **Application tray** switch under **Super+, → Status bar**. It defaults to on. Apps that publish a StatusNotifierItem appear on the right. The older **System tray group** switch still controls the notification, network and Bluetooth shortcuts. Extra apps are accessible from the three-dot button.
+
+| Mouse | Touchpad tap | Icon action |
+|---|---|---|
+| Left | One finger | Activate the app or open its primary menu |
+| Right | Two fingers | Open the app menu |
+| Middle | Three fingers | Secondary action, if supported |
+
+Suzuha renders DBusMenu entries and submenus using the current palette. Escape or a click outside dismisses the menu. An app without a DBusMenu receives a native context menu request and decides how to handle it. Legacy XEmbed-only and passive items are not displayed.
+
+Taps apply across Niri. The installer removes `off` and `disabled-on-external-mouse` from the main touchpad block, keeps scrolling and acceleration settings, and sets `tap-button-map "left-right-middle"`.
+
+The user service `my-rice-tray.service` runs independently of Suzuha, joins an existing StatusNotifier watcher or provides its own, and caches icons under `$XDG_RUNTIME_DIR/my-rice-tray`. To check registration, run:
+
+```bash
+systemctl --user status my-rice-tray.service
+busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems
+```
 
 ## Suzuha recovery
 
