@@ -10,6 +10,18 @@ permissions:
   contents: read
 
 jobs:
+  tray:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test tray icons and click routing on a private session bus
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus-daemon python3-gi gir1.2-gtk-3.0 libglib2.0-bin
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          systemd-analyze --user verify systemd/user/my-rice-tray.service
+          dbus-run-session -- /usr/bin/python3 tests/tray.py
+
   validate:
     runs-on: ubuntu-latest
     steps:
