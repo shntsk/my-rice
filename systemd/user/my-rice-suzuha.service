@@ -1,7 +1,8 @@
 [Unit]
 Description=Suzuha desktop shell (Amane)
 PartOf=graphical-session.target
-After=graphical-session.target
+Wants=my-rice-tray.service
+After=graphical-session.target my-rice-tray.service
 ConditionEnvironment=WAYLAND_DISPLAY
 StartLimitIntervalSec=30
 StartLimitBurst=5

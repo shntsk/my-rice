@@ -64,13 +64,10 @@ def remove_named_blocks(text: str, name: str) -> str:
             raise SystemExit(f"Unclosed {name} block in Niri config")
 
 
-def ensure_environment_variable(text: str, name: str, value: str) -> str:
-    """Add or replace one root-level Niri environment assignment."""
-    match = re.search(r'(?m)^([ \t]*)environment[ \t]*\{', text)
-    assignment = f'{name} "{value}"'
-    if match is None:
-        return f'environment {{\n    {assignment}\n}}\n\n' + text
-
+def block_bounds(text: str, name: str) -> tuple[int, int] | None:
+    match = re.search(rf'(?m)(?:^|[;}}])[ \t]*{name}[ \t]*\{{', text)
+    if not match:
+        return None
     opening = text.find("{", match.start(), match.end())
     depth = 0
     state = "normal"
@@ -111,8 +108,43 @@ def ensure_environment_variable(text: str, name: str, value: str) -> str:
                     break
         index += 1
     else:
-        raise SystemExit("Unclosed environment block in Niri config")
+        raise SystemExit(f"Unclosed {name} block in Niri config")
 
+    return opening, closing
+
+
+def enable_taps(text: str) -> str:
+    """Keep keyboard, mouse, scrolling and acceleration preferences intact."""
+    taps = '        tap\n        tap-button-map "left-right-middle"'
+    pad = '    touchpad {\n' + taps + '\n    }'
+    bounds = block_bounds(text, "input")
+    if bounds is None:
+        return 'input {\n' + pad + '\n}\n\n' + text
+    start, end = bounds
+    body = text[start + 1:end]
+    bounds = block_bounds(body, "touchpad")
+    if bounds is None:
+        body = body.rstrip() + '\n' + pad + '\n'
+    else:
+        left, right = bounds
+        current = body[left + 1:right]
+        # Strip only active settings that disable or remap taps, including inline KDL.
+        current = re.sub(
+            r'(?m)(^|(?<=;))[ \t]*(?:off|disabled-on-external-mouse|tap(?:[ \t]+(?:true|false))?'
+            r'|tap-button-map[ \t]+"[^"\n]*")[ \t]*(?:;|(?=//)|\n|$)',
+            '', current,
+        )
+        body = body[:left + 1] + current.rstrip() + '\n' + taps + '\n    ' + body[right:]
+    return text[:start + 1] + body + text[end:]
+
+
+def ensure_environment_variable(text: str, name: str, value: str) -> str:
+    """Add or replace one root-level Niri environment assignment."""
+    bounds = block_bounds(text, "environment")
+    assignment = f'{name} "{value}"'
+    if bounds is None:
+        return f'environment {{\n    {assignment}\n}}\n\n' + text
+    opening, closing = bounds
     block = text[opening + 1:closing]
     key_pattern = re.compile(rf'(?m)^([ \t]*){re.escape(name)}[ \t]+.*$')
     existing = key_pattern.search(block)
@@ -141,6 +173,7 @@ def main() -> None:
 
     text = config.read_text()
     text = remove_named_blocks(text, "binds")
+    text = enable_taps(text)
     text = ensure_environment_variable(text, "QT_QPA_PLATFORMTHEME", "kde")
     text = ensure_environment_variable(text, "BROWSER", helium_bin)
 

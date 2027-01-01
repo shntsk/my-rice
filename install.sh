@@ -138,6 +138,7 @@ PACKAGES=(
     cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
     jq ripgrep unzip zip 7zip pciutils
     gtk4 gtk4-layer-shell gtksourceview5
+    python-gobject gtk3 gdk-pixbuf2 librsvg
 )
 sudo pacman -Syu --needed --noconfirm "${PACKAGES[@]}"
 ok "Pacotes verificados; os já instalados foram ignorados."
@@ -365,7 +366,10 @@ SUZUHA_SOURCE_HASH="$(
     git -C "$SUZUHA_SRC" rev-parse HEAD:src HEAD:shaders HEAD:cava.conf HEAD:Cargo.lock |
         sha256sum | cut -d' ' -f1
 )"
-PATCH_HASH="$(sha256sum "$SCRIPT_DIR/patches/suzuha-wallbash.py" | cut -d' ' -f1)"
+PATCH_HASH="$(
+    cd "$SCRIPT_DIR/patches"
+    sha256sum suzuha-wallbash.py suzuha-tray.py app_tray.rs | sha256sum | cut -d' ' -f1
+)"
 BUILD_FINGERPRINT="$SUZUHA_SOURCE_HASH:$PATCH_HASH:$WALLBASH_PATCH_VERSION:$AMANE_LIBRARY_HASH"
 BUILD_MARKER="$STATE_DIR/suzuha-build"
 NEEDS_BUILD=0
@@ -379,6 +383,7 @@ if ((NEEDS_BUILD)); then
     cp -a "$SUZUHA_SRC/." "$TMP_SUZUHA/"
     rm -rf "$TMP_SUZUHA/.git"
     python3 "$SCRIPT_DIR/patches/suzuha-wallbash.py" "$TMP_SUZUHA"
+    python3 "$SCRIPT_DIR/patches/suzuha-tray.py" "$TMP_SUZUHA"
 
     if [[ -e "$AMANE_CONFIG" ]]; then
         backup_path "$AMANE_CONFIG"
@@ -616,6 +621,8 @@ fi
 install -Dm755 "$SCRIPT_DIR/scripts/volumecontrol.sh" "$HOME/.local/bin/volumecontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brightnesscontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/keyboardswitch.sh" "$HOME/.local/bin/keyboardswitch.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/suzuha-tray.py" "$HOME/.local/bin/my-rice-tray.py"
+install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-tray.service" "$HOME/.config/systemd/user/my-rice-tray.service"
 install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-suzuha.service" "$HOME/.config/systemd/user/my-rice-suzuha.service"
 install -Dm755 "$SCRIPT_DIR/scripts/session-init.sh" "$HOME/.local/bin/my-rice-session-init.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/apply-icon-theme.sh" "$HOME/.local/bin/my-rice-icon-theme.sh"

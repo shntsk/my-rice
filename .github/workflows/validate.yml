@@ -68,7 +68,7 @@ jobs:
 
       - name: Check Python syntax
         run: |
-          python3 -m py_compile patches/suzuha-wallbash.py
+          python3 -m py_compile patches/suzuha-wallbash.py patches/suzuha-tray.py scripts/suzuha-tray.py
           python3 -m py_compile scripts/apply-niri-config.py
           python3 - <<'PY'
           import tomllib
@@ -130,12 +130,16 @@ jobs:
         run: |
           XDG_RUNTIME_DIR="$(mktemp -d)" systemd-analyze --user verify systemd/user/my-rice-suzuha.service
           bash tests/session.sh
+          python3 tests/touchpad.py
 
       - name: Apply the Suzuha patch twice
         run: |
           git clone --depth 1 https://github.com/MystiaFin/suzuha.git "$RUNNER_TEMP/suzuha"
           python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
           python3 patches/suzuha-wallbash.py "$RUNNER_TEMP/suzuha"
+          python3 patches/suzuha-tray.py "$RUNNER_TEMP/suzuha"
+          python3 patches/suzuha-tray.py "$RUNNER_TEMP/suzuha"
+          grep -q 'app_tray::menu' "$RUNNER_TEMP/suzuha/src/main.rs"
           grep -q 'MY-RICE WALLBASH PALETTE INTEGRATION' "$RUNNER_TEMP/suzuha/src/theme.rs"
           grep -q '.ipc("wallbash", wallbash_updated)' "$RUNNER_TEMP/suzuha/src/main.rs"
           grep -q '.ipc("power", my_rice_power_ipc)' "$RUNNER_TEMP/suzuha/src/main.rs"
