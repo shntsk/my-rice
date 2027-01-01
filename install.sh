@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CachyOS Minimal -> Niri + Ly + Amane(dev) + Suzuha + rsclip + SwayOSD + Wallbash + Intel graphics + paru + Brave
+# CachyOS Minimal -> Niri + Ly + Amane(dev) + Suzuha + rsclip + SwayOSD + Wallbash + Intel graphics + paru + Helium
 # Run from a TTY as your regular user: bash install.sh
 
 set -Eeuo pipefail
@@ -85,7 +85,7 @@ cat <<'BANNER'
 ========================================================
  MY-RICE | CachyOS Minimal
  Niri + Ly + Amane(dev) + Suzuha + rsclip + Wallbash
-0xrinful-style keybinds + GTK light/dark + Wallpapers + Brave
+0xrinful-style keybinds + GTK light/dark + Wallpapers + Helium
 ========================================================
 
 - Keybinds seguem o layout de 0xrinful/dotfiles, usando IPCs do Amane/Suzuha.
@@ -138,6 +138,7 @@ PACKAGES=(
     cava ffmpeg imagemagick inotify-tools dconf tmux libnotify wf-recorder
     jq ripgrep unzip zip 7zip pciutils
     gtk4 gtk4-layer-shell gtksourceview5
+    python-gobject gtk3 gdk-pixbuf2 librsvg
 )
 sudo pacman -Syu --needed --noconfirm "${PACKAGES[@]}"
 ok "Pacotes verificados; os já instalados foram ignorados."
@@ -181,12 +182,8 @@ bash "$SCRIPT_DIR/scripts/install-rsclip.sh"
 say "Removendo a integração antiga do cliphist"
 bash "$SCRIPT_DIR/scripts/remove-cliphist.sh"
 
-say "Verificando Brave Browser"
-if pacman -Q brave-bin >/dev/null 2>&1; then
-    skip "Brave já está instalado."
-else
-    paru -S --needed --noconfirm brave-bin
-fi
+say "Configurando Helium"
+source "$SCRIPT_DIR/scripts/configure-helium.sh"
 
 say "Verificando xwayland-satellite"
 if pacman -Q xwayland-satellite >/dev/null 2>&1; then
@@ -369,7 +366,10 @@ SUZUHA_SOURCE_HASH="$(
     git -C "$SUZUHA_SRC" rev-parse HEAD:src HEAD:shaders HEAD:cava.conf HEAD:Cargo.lock |
         sha256sum | cut -d' ' -f1
 )"
-PATCH_HASH="$(sha256sum "$SCRIPT_DIR/patches/suzuha-wallbash.py" | cut -d' ' -f1)"
+PATCH_HASH="$(
+    cd "$SCRIPT_DIR/patches"
+    sha256sum suzuha-wallbash.py suzuha-tray.py app_tray.rs | sha256sum | cut -d' ' -f1
+)"
 BUILD_FINGERPRINT="$SUZUHA_SOURCE_HASH:$PATCH_HASH:$WALLBASH_PATCH_VERSION:$AMANE_LIBRARY_HASH"
 BUILD_MARKER="$STATE_DIR/suzuha-build"
 NEEDS_BUILD=0
@@ -383,6 +383,7 @@ if ((NEEDS_BUILD)); then
     cp -a "$SUZUHA_SRC/." "$TMP_SUZUHA/"
     rm -rf "$TMP_SUZUHA/.git"
     python3 "$SCRIPT_DIR/patches/suzuha-wallbash.py" "$TMP_SUZUHA"
+    python3 "$SCRIPT_DIR/patches/suzuha-tray.py" "$TMP_SUZUHA"
 
     if [[ -e "$AMANE_CONFIG" ]]; then
         backup_path "$AMANE_CONFIG"
@@ -550,7 +551,7 @@ printf '%s\n' "$WINDOW_RULES_HASH" > "$WINDOW_RULES_MARKER"
 # Render managed keybinds to a temporary file, then preserve any local edits in backup.
 KEYBINDS_TMP="$(mktemp)"
 cp "$SCRIPT_DIR/config/niri/keybinds.kdl" "$KEYBINDS_TMP"
-python3 - "$KEYBINDS_TMP" "$AMANE_BIN" "$HOME" <<'PY'
+python3 - "$KEYBINDS_TMP" "$AMANE_BIN" "$HOME" "$HELIUM_BIN" <<'PY'
 from pathlib import Path
 import sys
 
@@ -558,6 +559,7 @@ path = Path(sys.argv[1])
 text = path.read_text()
 text = text.replace("@AMANE_BIN@", sys.argv[2])
 text = text.replace("@HOME@", sys.argv[3])
+text = text.replace("@HELIUM_BIN@", sys.argv[4])
 path.write_text(text)
 PY
 KEYBINDS_HASH="$(sha256sum "$KEYBINDS_TMP" | cut -d' ' -f1)"
@@ -619,6 +621,9 @@ fi
 install -Dm755 "$SCRIPT_DIR/scripts/volumecontrol.sh" "$HOME/.local/bin/volumecontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/brightnesscontrol.sh" "$HOME/.local/bin/brightnesscontrol.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/keyboardswitch.sh" "$HOME/.local/bin/keyboardswitch.sh"
+install -Dm755 "$SCRIPT_DIR/scripts/suzuha-tray.py" "$HOME/.local/bin/my-rice-tray.py"
+install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-tray.service" "$HOME/.config/systemd/user/my-rice-tray.service"
+install -Dm644 "$SCRIPT_DIR/systemd/user/my-rice-suzuha.service" "$HOME/.config/systemd/user/my-rice-suzuha.service"
 install -Dm755 "$SCRIPT_DIR/scripts/session-init.sh" "$HOME/.local/bin/my-rice-session-init.sh"
 install -Dm755 "$SCRIPT_DIR/scripts/apply-icon-theme.sh" "$HOME/.local/bin/my-rice-icon-theme.sh"
 
@@ -642,13 +647,14 @@ fi
 # Drop old binds from the generated theme, then load the 0xrinful layout
 # through a dedicated include. App/panel actions are routed to real Suzuha IPCs.
 python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" --strip-binds "$NIRI_THEME"
-python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" "$NIRI_CONFIG" "$AMANE_BIN"
+python3 "$SCRIPT_DIR/scripts/apply-niri-config.py" "$NIRI_CONFIG" "$HELIUM_BIN"
 
 grep -Fqx 'include "keybinds.kdl"' "$NIRI_CONFIG" || die "O include keybinds.kdl não foi aplicado ao Niri."
 grep -Fqx 'include "window-rules.kdl"' "$NIRI_CONFIG" || die "O include window-rules.kdl não foi aplicado ao Niri."
 [[ -s "$NIRI_KEYBINDS" ]] || die "Arquivo de keybinds do Niri ausente."
 [[ -s "$NIRI_WINDOW_RULES" ]] || die "Arquivo de regras visuais do Niri ausente."
 grep -Fq 'Mod+T hotkey-overlay-title="Open terminal: Kitty"' "$NIRI_KEYBINDS" || die "Super+T não está configurado para abrir o terminal."
+grep -Fq "Mod+E hotkey-overlay-title=\"Open browser: Helium\" { spawn \"$HELIUM_BIN\"" "$NIRI_KEYBINDS" || die "Super+E não está configurado para abrir o Helium."
 grep -Fq 'Mod+F { maximize-column; }' "$NIRI_KEYBINDS" || die "Super+F não está configurado para maximizar/redimensionar a coluna."
 grep -Fq 'Mod+N hotkey-overlay-title="Open file manager: Thunar"' "$NIRI_KEYBINDS" || die "Super+N não está configurado para abrir o Thunar."
 grep -Fq 'Mod+Q { close-window; }' "$NIRI_KEYBINDS" || die "Super+Q não está configurado para fechar a janela."
@@ -668,7 +674,7 @@ grep -Fqx 'prefer-no-csd' "$NIRI_WINDOW_RULES" || die "A preferência sem decora
 grep -Fq 'geometry-corner-radius 10' "$NIRI_WINDOW_RULES" || die "O arredondamento das janelas não foi instalado."
 grep -Fq 'clip-to-geometry true' "$NIRI_WINDOW_RULES" || die "O recorte dos cantos arredondados não foi instalado."
 grep -Fq 'opacity 0.85' "$NIRI_WINDOW_RULES" || die "A transparência do Kitty não foi instalada."
-grep -Fq 'opacity 0.95' "$NIRI_WINDOW_RULES" || die "A transparência do Brave/Kitty não foi instalada."
+grep -Fq 'opacity 0.95' "$NIRI_WINDOW_RULES" || die "A transparência do Helium/Kitty não foi instalada."
 grep -Fq 'opacity 0.90' "$NIRI_WINDOW_RULES" || die "A transparência do Thunar não foi instalada."
 for ipc in launcher wallpaper control utility lock settings mixer power; do
     grep -Fq "\"ipc\" \"call\" \"$ipc\"" "$NIRI_KEYBINDS" || \

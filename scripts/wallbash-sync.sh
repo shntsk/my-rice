@@ -128,7 +128,7 @@ mv -f "$NIRI_TMP" "$NIRI_THEME"
 
 # Amane redraws its windows after an IPC call. The patched Suzuha handler is a no-op.
 if [[ -x "$AMANE_BIN" ]]; then
-    "$AMANE_BIN" ipc call wallbash >/dev/null 2>&1 || true
+    timeout 5s "$AMANE_BIN" ipc call wallbash >/dev/null 2>&1 || true
 fi
 
 printf '[wallbash] Applied %s palette to Niri and Suzuha.\n' "$WALLPAPER"
